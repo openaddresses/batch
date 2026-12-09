@@ -18,14 +18,6 @@ const args = minimist(process.argv, {
     }
 });
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-    if (args.interactive) {
-        prompt();
-    } else {
-        cli();
-    }
-}
-
 async function prompt() {
     await interactive([{
         type: 'text',
@@ -111,10 +103,16 @@ function rejectSymlinkEntries(entry) {
 }
 
 async function fetch_repo(tmp) {
+    const url = `https://github.com/openaddresses/openaddresses/archive/${process.env.OA_BRANCH}.zip`;
+    const res = await fetch(url);
+    console.error(`ok - repo archive response: ${res.status}`);
+    if (!res.ok || !res.body) throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
+
     await pipeline(
-        (await fetch(`https://github.com/openaddresses/openaddresses/archive/${process.env.OA_BRANCH}.zip`)).body,
+        res.body,
         fs.createWriteStream(path.resolve(tmp, 'openaddresses.zip'))
     );
+    console.error('ok - repo archive downloaded');
 
     await extract(path.resolve(tmp, 'openaddresses.zip'), {
         dir: path.resolve(tmp, 'openaddresses'),
@@ -165,4 +163,25 @@ async function get_sha() {
     if (res.status !== 200) throw new Error(await res.text());
 
     return (await res.json()).sha;
+}
+
+// Keep this at the bottom of the file: the await below suspends module
+// evaluation, so any module-level const declared after it (e.g. ZIP_MODE_IFMT)
+// would still be in its temporal dead zone when the task code first uses it.
+if (import.meta.url === `file://${process.argv[1]}`) {
+    // Await at the top level so a promise that never settles makes node exit
+    // non-zero (13, "unsettled top-level await") instead of exiting 0 as soon
+    // as the event loop drains - which Batch reports as SUCCEEDED, hiding a
+    // run that created no jobs. A rejection exits 1 for the same reason.
+    try {
+        if (args.interactive) {
+            await prompt();
+        } else {
+            await cli();
+        }
+    } catch (err) {
+        console.error('not ok - sources task failed');
+        console.error(err);
+        process.exitCode = 1;
+    }
 }

@@ -137,6 +137,32 @@ exports.handler = async function(event) {
         }
     });
 
+    // Jobs can log lines starting with "summary - " to have them shown here
+    if (status === 'SUCCEEDED' && logStream) {
+        try {
+            const resp = await cwl.send(new GetLogEventsCommand({
+                logGroupName: '/aws/batch/job',
+                logStreamName: logStream,
+                limit: 100,
+                startFromHead: false
+            }));
+
+            const summary = (resp.events || [])
+                .map(function(e) { return e.message.trim(); })
+                .filter(function(l) { return l.indexOf('summary - ') === 0; })
+                .map(function(l) { return l.substring('summary - '.length); });
+
+            if (summary.length > 0) {
+                blocks.push({
+                    type: 'section',
+                    text: { type: 'mrkdwn', text: summary.join('\\n') }
+                });
+            }
+        } catch (err) {
+            console.error('Failed to fetch logs:', err);
+        }
+    }
+
     if (status === 'FAILED' && logStream) {
         try {
             const resp = await cwl.send(new GetLogEventsCommand({

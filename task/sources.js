@@ -63,11 +63,17 @@ async function cli() {
         const jobs = list(tmp, sha);
         console.error(`ok - ${jobs.length} jobs found`);
 
+        // This task only enqueues work and exits; the jobs run afterwards.
+        // Count what was enqueued so the summary line below can say so.
+        const total = jobs.length;
+        const runs = [];
+
         do {
             console.error('ok - creating run');
             const r = await oa.cmd('run', 'create', {
                 live: true
             });
+            runs.push(r.id);
             console.error(`ok - run: ${r.id} created`);
 
             console.error('ok - populating run');
@@ -78,6 +84,10 @@ async function cli() {
             });
             console.error('ok - run populated');
         } while (jobs.length);
+
+        // Lines starting with "summary - " are included in the Slack
+        // notification for this job (see BatchNotifyFunction).
+        console.error(`summary - enqueued ${total} jobs in ${runs.length} runs (${runs[0]}-${runs[runs.length - 1]}) from openaddresses@${sha.substring(0, 7)}`);
 
         await meta.protection(false);
     } catch (err) {

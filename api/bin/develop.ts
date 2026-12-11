@@ -90,12 +90,18 @@ if (opts.dump || showUrl) {
     log(`Region: ${region}`);
 
     const remote = (await run('aws', [
-        'cloudformation', 'describe-stacks',
-        '--stack-name', fullStack,
-        '--query', 'Stacks[0].Outputs[?OutputKey==\'DB\'].OutputValue',
-        '--output', 'text',
-        '--profile', profile,
-        '--region', region,
+        'cloudformation',
+        'describe-stacks',
+        '--stack-name',
+        fullStack,
+        '--query',
+        'Stacks[0].Outputs[?OutputKey==\'DB\'].OutputValue',
+        '--output',
+        'text',
+        '--profile',
+        profile,
+        '--region',
+        region,
     ])).trim();
 
     if (!remote.startsWith('postgres')) fail(`${fullStack} has no DB Output`);
@@ -165,9 +171,12 @@ function pg(cmd: string, uri: string, args: string[], error?: string, maintenanc
     const url = new URL(uri);
 
     const conn = [
-        '--host', url.hostname,
-        '--port', url.port || '5432',
-        '--username', decodeURIComponent(url.username || 'postgres'),
+        '--host',
+        url.hostname,
+        '--port',
+        url.port || '5432',
+        '--username',
+        decodeURIComponent(url.username || 'postgres'),
     ];
 
     if (!maintenance && (cmd === 'pg_dump' || cmd === 'psql')) {

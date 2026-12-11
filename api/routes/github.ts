@@ -18,17 +18,18 @@ export default async function router(schema: Schema, config: Config) {
             secret: process.env.GithubSecret,
         });
 
-        const payload = (req.body as Buffer).toString('utf8');
+        const payload = typeof req.body === 'string' ? req.body : '';
+        const signature = req.headers['x-hub-signature-256'];
 
-        if (!ghverify.verify(payload, String(req.headers['x-hub-signature']))) {
-            res.status(400).send('Invalid X-Hub-Signature');
+        if (!payload || typeof signature !== 'string' || !(await ghverify.verify(payload, signature))) {
+            return res.status(400).send('Invalid X-Hub-Signature');
         }
 
         let body: unknown;
         try {
             body = JSON.parse(payload);
         } catch (err) {
-            res.status(400).send(`Invalid JSON Body: ${String(err)}`);
+            return res.status(400).send(`Invalid JSON Body: ${String(err)}`);
         }
 
         try {

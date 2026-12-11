@@ -73,7 +73,9 @@ test('POST: api/login (not confirmed)', async () => {
 
         assert.equal(res.status, 403, 'http: 403');
         assert.deepEqual(res.body, {
-            status: 403, message: 'User has not confirmed email', messages: [],
+            status: 403,
+            message: 'User has not confirmed email',
+            messages: [],
         });
     } catch (err) {
         assert.ifError(err, 'no error');

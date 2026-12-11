@@ -5,7 +5,7 @@ import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import hash from 'object-hash';
 import split from 'split';
-import SM from '@mapbox/sphericalmercator';
+import { SphericalMercator } from '@mapbox/sphericalmercator';
 import transform from 'parallel-transform';
 import S3 from '@aws-sdk/client-s3';
 import Modeler from '@openaddresses/batch-generic';
@@ -13,7 +13,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { PgInsertValue } from 'drizzle-orm/pg-core';
 import Err from '@openaddresses/batch-error';
 import { sql, eq } from 'drizzle-orm';
-import { Map } from '../schema.js';
+import { Map, Data, Job } from '../schema.js';
 import JobModel from './Job.js';
 import type { JobAugmented } from './Job.js';
 
@@ -44,7 +44,7 @@ export interface MapFeature {
     geom: unknown;
 }
 
-const sm = new SM({
+const sm = new SphericalMercator({
     size: 256,
 });
 
@@ -154,6 +154,35 @@ export default class MapModel extends Modeler<typeof Map> {
             };
         } catch (err) {
             throw new Err(500, err instanceof Error ? err : new Error(String(err)), 'Failed to fetch map id');
+        }
+    }
+
+    /**
+     * Return the source JSON location of every live data layer matched to a map feature
+     */
+    async sources(mapid: number): Promise<Array<{ source: string; layer: string; name: string; url: string }>> {
+        try {
+            const pgres = await this.pool.select({
+                source: Data.source,
+                layer: Data.layer,
+                name: Data.name,
+                url: Job.source,
+            })
+                .from(Data)
+                .innerJoin(Job, eq(Data.job, Job.id))
+                .where(eq(Job.map, mapid))
+                .orderBy(Data.source, Data.layer, Data.name);
+
+            return pgres.map((row) => {
+                return {
+                    source: String(row.source),
+                    layer: String(row.layer),
+                    name: String(row.name),
+                    url: String(row.url),
+                };
+            });
+        } catch (err) {
+            throw new Err(500, err instanceof Error ? err : new Error(String(err)), 'Failed to fetch map sources');
         }
     }
 

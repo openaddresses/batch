@@ -360,8 +360,23 @@ export const ListJobsQuery = Type.Object({
     count: Type.Optional(CountQuery),
     cursor: Type.Optional(Type.Integer({ description: 'Keyset-paginate: only return jobs with id greater than this value, ordered by id ascending (overrides sort/order/page). Cheaper than page/limit for sweeping the full result set.' })),
     sort: Type.Optional(StringEnum([
-        'id', 'run', 'map', 'created', 'source', 'source_name', 'layer', 'name', 'output',
-        'loglink', 'status', 'stats', 'count', 'bounds', 'version', 'size', 'license',
+        'id',
+        'run',
+        'map',
+        'created',
+        'source',
+        'source_name',
+        'layer',
+        'name',
+        'output',
+        'loglink',
+        'status',
+        'stats',
+        'count',
+        'bounds',
+        'version',
+        'size',
+        'license',
     ], {
         default: 'id',
         description: 'Field to sort order by',
@@ -525,6 +540,7 @@ export const ListDataResponse = Type.Array(Type.Object({
     latest_job: Type.Integer({ description: 'The most recent job for this source/layer/name, regardless of status - may differ from job if the last run failed' }),
     s3: Type.Optional(Type.String()),
     size: Size,
+    count: Type.Optional(Type.Union([Type.Null(), Type.Integer()], { description: 'Number of features in the job output' })),
     output: Output,
 }, {
     additionalProperties: false,
@@ -757,6 +773,63 @@ export const LicensesResponse = Type.Object({
     additionalProperties: false,
 });
 
+export const MapSourceCoverage = Type.Object({
+    country: Type.Optional(Type.String()),
+    state: Type.Optional(Type.String()),
+    province: Type.Optional(Type.String()),
+    region: Type.Optional(Type.String()),
+    county: Type.Optional(Type.String()),
+    city: Type.Optional(Type.String()),
+    town: Type.Optional(Type.String()),
+    place: Type.Optional(Type.String()),
+    geoid: Type.Optional(Type.String({ description: 'US Census GEOID' })),
+}, {
+    additionalProperties: false,
+});
+
+export const MapSourceLayer = Type.Object({
+    layer: Type.String(),
+    name: Type.String(),
+    data: Type.Optional(Type.String({ description: 'URL the data is retrieved from' })),
+    protocol: Type.Optional(Type.String()),
+    website: Type.Optional(Type.String()),
+    attribution: Type.Optional(Type.String({ description: 'Name of the organization that publishes the data' })),
+    language: Type.Optional(Type.String()),
+    year: Type.Optional(Type.String()),
+    frequency: Type.Optional(Type.String()),
+    note: Type.Optional(Type.String()),
+    contact: Type.Optional(Type.Object({
+        name: Type.Optional(Type.String()),
+        title: Type.Optional(Type.String()),
+        phone: Type.Optional(Type.String()),
+        email: Type.Optional(Type.String()),
+        address: Type.Optional(Type.String()),
+    }, {
+        additionalProperties: false,
+    })),
+    license: Type.Optional(Type.Object({
+        text: Type.Optional(Type.String()),
+        url: Type.Optional(Type.String()),
+        attribution: Type.Optional(Type.Boolean({ description: 'Is attribution required' })),
+        share_alike: Type.Optional(Type.Boolean()),
+        presumed: Type.Optional(Type.Boolean()),
+        remarks: Type.Optional(Type.String()),
+    }, {
+        additionalProperties: false,
+    })),
+}, {
+    additionalProperties: false,
+});
+
+export const MapSourcesResponse = Type.Array(Type.Object({
+    source: Type.String({ description: 'Source name' }),
+    url: Type.String({ description: 'URL of the source JSON the metadata was read from' }),
+    coverage: MapSourceCoverage,
+    layers: Type.Array(MapSourceLayer),
+}, {
+    additionalProperties: false,
+}));
+
 export const RunResponse = Type.Object({
     id: Type.Integer(),
     live: Type.Boolean(),
@@ -880,6 +953,9 @@ export type SingleLogResponseType = Static<typeof SingleLogResponse>;
 export type LevelOverrideResponseType = Static<typeof LevelOverrideResponse>;
 export type ListLevelOverrideResponseType = Static<typeof ListLevelOverrideResponse>;
 export type LicensesResponseType = Static<typeof LicensesResponse>;
+export type MapSourceCoverageType = Static<typeof MapSourceCoverage>;
+export type MapSourceLayerType = Static<typeof MapSourceLayer>;
+export type MapSourcesResponseType = Static<typeof MapSourcesResponse>;
 export type RunResponseType = Static<typeof RunResponse>;
 export type ListRunsResponseType = Static<typeof ListRunsResponse>;
 export type RunStatsResponseType = Static<typeof RunStatsResponse>;

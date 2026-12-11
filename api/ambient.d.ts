@@ -22,27 +22,6 @@ declare module 'parallel-transform' {
     ): Transform;
 }
 
-declare module '@mapbox/sphericalmercator' {
-    export default class SphericalMercator {
-        constructor(options?: { size?: number; antimeridian?: boolean });
-        bbox(x: number, y: number, zoom: number, tms_style?: boolean, srs?: string): [number, number, number, number];
-        xyz(bbox: number[], zoom: number, tms_style?: boolean, srs?: string): { minX: number; minY: number; maxX: number; maxY: number };
-    }
-}
-
-declare module '@turf/area' {
-    import type { Feature, FeatureCollection, Geometry } from 'geojson';
-    export default function area(geojson: Feature | FeatureCollection | Geometry): number;
-}
-
-declare module '@turf/difference' {
-    import type { Feature, Polygon, MultiPolygon } from 'geojson';
-    export default function difference(
-        polygon1: Feature<Polygon | MultiPolygon> | Polygon | MultiPolygon,
-        polygon2: Feature<Polygon | MultiPolygon> | Polygon | MultiPolygon,
-    ): Feature<Polygon | MultiPolygon> | null;
-}
-
 declare module 'busboy' {
     import type { Readable, Writable } from 'node:stream';
     import type { IncomingHttpHeaders } from 'node:http';

@@ -231,7 +231,12 @@ test('CI#format_check - complete', async () => {
 
 test('CI#format_check - truncates long job lists', async () => {
     const jobs = Array.from({ length: 2000 }, (_, i) => ({
-        id: i + 1, status: 'Success', source_name: `us/xx/source-${i}`, layer: 'addresses', name: 'county', count: 1000,
+        id: i + 1,
+        status: 'Success',
+        source_name: `us/xx/source-${i}`,
+        layer: 'addresses',
+        name: 'county',
+        count: 1000,
     }));
 
     const ci = new CI({

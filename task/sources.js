@@ -1,21 +1,21 @@
 import { interactive } from './lib/pre.js';
+import { globFiles } from './lib/glob.js';
 
 import Meta from './lib/meta.js';
 import os from 'os';
 import fs from 'fs';
-import { globSync } from 'glob';
 import path from 'path';
 import { pipeline } from 'stream/promises';
 import extract from 'extract-zip';
-import minimist from 'minimist';
+import { parseArgs } from 'node:util';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url)));
 
-const args = minimist(process.argv, {
-    boolean: ['interactive'],
-    alias: {
-        interactive: 'i'
-    }
+const { values: args } = parseArgs({
+    options: {
+        interactive: { type: 'boolean', short: 'i' }
+    },
+    strict: false
 });
 
 async function prompt() {
@@ -132,10 +132,7 @@ async function fetch_repo(tmp) {
 
 function list(tmp, sha) {
     const dir = fs.readdirSync(path.resolve(tmp, 'openaddresses'))[0];
-    const globs = globSync('**/*.json', {
-        nodir: true,
-        cwd: path.resolve(tmp, 'openaddresses', dir, 'sources')
-    });
+    const globs = globFiles('**/*.json', path.resolve(tmp, 'openaddresses', dir, 'sources'));
 
     const jobs = [];
     for (const glob of globs) {

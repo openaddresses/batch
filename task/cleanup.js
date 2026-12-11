@@ -1,13 +1,14 @@
 import { interactive } from './lib/pre.js';
 import { PromisePool } from '@supercharge/promise-pool';
 import S3 from '@aws-sdk/client-s3';
-import minimist from 'minimist';
+import { parseArgs } from 'node:util';
 
-const args = minimist(process.argv, {
-    boolean: ['interactive', 'dry-run'],
-    alias: {
-        interactive: 'i'
-    }
+const { values: args } = parseArgs({
+    options: {
+        interactive: { type: 'boolean', short: 'i' },
+        'dry-run': { type: 'boolean' }
+    },
+    strict: false
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {

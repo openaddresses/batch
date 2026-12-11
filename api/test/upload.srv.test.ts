@@ -1,6 +1,7 @@
 import fsp from 'fs/promises';
 import test from 'node:test';
 import assert from 'assert';
+import { FormData } from 'undici';
 import Flight from './flight.js';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';

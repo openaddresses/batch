@@ -97,7 +97,7 @@ export default class Cacher {
             await this.cache.flush();
         } catch (err) {
             console.error(err);
-            throw new Error('Failed to flush cache');
+            throw new Error('Failed to flush cache', { cause: err });
         }
     }
 }

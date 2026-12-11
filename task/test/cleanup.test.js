@@ -1,4 +1,5 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { selectJobsToPrune } from '../cleanup.js';
 
 function makeJob(id, daysAgo, { count = 100, size = 5000 } = {}) {
@@ -7,7 +8,7 @@ function makeJob(id, daysAgo, { count = 100, size = 5000 } = {}) {
     return { id, created: created.toISOString(), count, size, output: { output: true } };
 }
 
-test('selectJobsToPrune - keeps active job regardless of age', (t) => {
+test('selectJobsToPrune - keeps active job regardless of age', () => {
     const jobs = [
         makeJob(1, 0),
         makeJob(2, 400, { count: 999 }) // very old, but it's the active job
@@ -16,11 +17,10 @@ test('selectJobsToPrune - keeps active job regardless of age', (t) => {
     const pruned = selectJobsToPrune(jobs, 2);
     const prunedIds = pruned.map((j) => j.id);
 
-    t.ok(!prunedIds.includes(2), 'active job is never pruned');
-    t.end();
+    assert.ok(!prunedIds.includes(2), 'active job is never pruned');
 });
 
-test('selectJobsToPrune - keeps all jobs within 3 months', (t) => {
+test('selectJobsToPrune - keeps all jobs within 3 months', () => {
     const jobs = [
         makeJob(1, 1, { count: 10 }),
         makeJob(2, 30, { count: 20 }),
@@ -30,11 +30,10 @@ test('selectJobsToPrune - keeps all jobs within 3 months', (t) => {
 
     const pruned = selectJobsToPrune(jobs, 1);
 
-    t.equals(pruned.length, 0, 'nothing pruned within 3 months');
-    t.end();
+    assert.equal(pruned.length, 0, 'nothing pruned within 3 months');
 });
 
-test('selectJobsToPrune - keeps one per month for 3-12 months', (t) => {
+test('selectJobsToPrune - keeps one per month for 3-12 months', () => {
     // Two jobs in the same month, ~5 months ago — use absolute dates so the
     // test doesn't become flaky when relative offsets straddle a month boundary
     const jobs = [
@@ -46,13 +45,12 @@ test('selectJobsToPrune - keeps one per month for 3-12 months', (t) => {
     const pruned = selectJobsToPrune(jobs, 1);
 
     // One of job 2 or 3 should be kept (first seen = job 2), the other pruned
-    t.equals(pruned.length, 1, 'one of two same-month jobs pruned');
-    t.equals(pruned[0].id, 3, 'older same-month job is pruned');
-    t.equals(pruned[0]._reason, 'retention', 'reason is retention');
-    t.end();
+    assert.equal(pruned.length, 1, 'one of two same-month jobs pruned');
+    assert.equal(pruned[0].id, 3, 'older same-month job is pruned');
+    assert.equal(pruned[0]._reason, 'retention', 'reason is retention');
 });
 
-test('selectJobsToPrune - keeps one per month even beyond 12 months', (t) => {
+test('selectJobsToPrune - keeps one per month even beyond 12 months', () => {
     // Two jobs from different months ~18 months ago
     const jobs = [
         makeJob(1, 1),                          // recent, active
@@ -62,11 +60,10 @@ test('selectJobsToPrune - keeps one per month even beyond 12 months', (t) => {
 
     const pruned = selectJobsToPrune(jobs, 1);
 
-    t.equals(pruned.length, 0, 'both old jobs kept (different months)');
-    t.end();
+    assert.equal(pruned.length, 0, 'both old jobs kept (different months)');
 });
 
-test('selectJobsToPrune - prunes second job in same old month', (t) => {
+test('selectJobsToPrune - prunes second job in same old month', () => {
     // Two jobs with explicit dates in the same month, well beyond 3 months ago
     const makeOldJob = (id, dateStr, count) => ({
         id, created: dateStr, count, size: count * 100, output: { output: true }
@@ -80,12 +77,11 @@ test('selectJobsToPrune - prunes second job in same old month', (t) => {
 
     const pruned = selectJobsToPrune(jobs, 1);
 
-    t.equals(pruned.length, 1, 'one of two same-month old jobs pruned');
-    t.equals(pruned[0].id, 3, 'later-listed same-month job is pruned');
-    t.end();
+    assert.equal(pruned.length, 1, 'one of two same-month old jobs pruned');
+    assert.equal(pruned[0].id, 3, 'later-listed same-month job is pruned');
 });
 
-test('selectJobsToPrune - detects duplicates by count + size', (t) => {
+test('selectJobsToPrune - detects duplicates by count + size', () => {
     const jobs = [
         makeJob(1, 1, { count: 100, size: 5000 }),
         makeJob(2, 30, { count: 100, size: 5000 }),  // same count+size as job 1
@@ -95,13 +91,12 @@ test('selectJobsToPrune - detects duplicates by count + size', (t) => {
     const pruned = selectJobsToPrune(jobs, 1);
     const prunedIds = pruned.map((j) => j.id);
 
-    t.ok(prunedIds.includes(2), 'duplicate job 2 is pruned');
-    t.ok(prunedIds.includes(3), 'duplicate job 3 is pruned');
-    t.ok(pruned.every((j) => j._reason === 'duplicate'), 'all marked as duplicate');
-    t.end();
+    assert.ok(prunedIds.includes(2), 'duplicate job 2 is pruned');
+    assert.ok(prunedIds.includes(3), 'duplicate job 3 is pruned');
+    assert.ok(pruned.every((j) => j._reason === 'duplicate'), 'all marked as duplicate');
 });
 
-test('selectJobsToPrune - does not mark active job as duplicate', (t) => {
+test('selectJobsToPrune - does not mark active job as duplicate', () => {
     const jobs = [
         makeJob(1, 1, { count: 100, size: 5000 }),
         makeJob(2, 30, { count: 100, size: 5000 })  // same as job 1, but job 2 is active
@@ -110,11 +105,10 @@ test('selectJobsToPrune - does not mark active job as duplicate', (t) => {
     const pruned = selectJobsToPrune(jobs, 2);
     const prunedIds = pruned.map((j) => j.id);
 
-    t.ok(!prunedIds.includes(2), 'active job not pruned even if duplicate');
-    t.end();
+    assert.ok(!prunedIds.includes(2), 'active job not pruned even if duplicate');
 });
 
-test('selectJobsToPrune - different size is not a duplicate', (t) => {
+test('selectJobsToPrune - different size is not a duplicate', () => {
     const jobs = [
         makeJob(1, 1, { count: 100, size: 5000 }),
         makeJob(2, 30, { count: 100, size: 6000 })  // same count, different size
@@ -122,11 +116,10 @@ test('selectJobsToPrune - different size is not a duplicate', (t) => {
 
     const pruned = selectJobsToPrune(jobs, 1);
 
-    t.equals(pruned.length, 0, 'not a duplicate when sizes differ');
-    t.end();
+    assert.equal(pruned.length, 0, 'not a duplicate when sizes differ');
 });
 
-test('selectJobsToPrune - zero size is not treated as duplicate', (t) => {
+test('selectJobsToPrune - zero size is not treated as duplicate', () => {
     const jobs = [
         makeJob(1, 1, { count: 100, size: 0 }),
         makeJob(2, 30, { count: 100, size: 0 })  // both size=0, but that means size wasn't tracked
@@ -135,28 +128,25 @@ test('selectJobsToPrune - zero size is not treated as duplicate', (t) => {
     const pruned = selectJobsToPrune(jobs, 1);
     const prunedIds = pruned.map((j) => j.id);
 
-    t.ok(!prunedIds.includes(2) || pruned.find((j) => j.id === 2)?._reason !== 'duplicate',
+    assert.ok(!prunedIds.includes(2) || pruned.find((j) => j.id === 2)?._reason !== 'duplicate',
         'size=0 jobs are not marked as duplicates');
-    t.end();
 });
 
-test('selectJobsToPrune - empty job list', (t) => {
+test('selectJobsToPrune - empty job list', () => {
     const pruned = selectJobsToPrune([], 1);
 
-    t.equals(pruned.length, 0, 'no jobs to prune');
-    t.end();
+    assert.equal(pruned.length, 0, 'no jobs to prune');
 });
 
-test('selectJobsToPrune - single job (active)', (t) => {
+test('selectJobsToPrune - single job (active)', () => {
     const jobs = [makeJob(1, 500)];
 
     const pruned = selectJobsToPrune(jobs, 1);
 
-    t.equals(pruned.length, 0, 'single active job is kept');
-    t.end();
+    assert.equal(pruned.length, 0, 'single active job is kept');
 });
 
-test('selectJobsToPrune - mixed retention and duplicates', (t) => {
+test('selectJobsToPrune - mixed retention and duplicates', () => {
     const jobs = [
         makeJob(1, 1, { count: 200, size: 8000 }),      // recent, active
         makeJob(2, 10, { count: 200, size: 8000 }),      // recent duplicate
@@ -171,10 +161,9 @@ test('selectJobsToPrune - mixed retention and duplicates', (t) => {
     const prunedIds = pruned.map((j) => j.id);
     const keptIds = jobs.map((j) => j.id).filter((id) => !prunedIds.includes(id));
 
-    t.ok(keptIds.includes(1), 'active job kept');
-    t.ok(keptIds.includes(3), 'recent unique job kept');
-    t.ok(prunedIds.includes(2), 'recent duplicate pruned');
-    t.ok(prunedIds.includes(4), 'old duplicate pruned');
-    t.ok(keptIds.includes(7), 'yearly representative kept');
-    t.end();
+    assert.ok(keptIds.includes(1), 'active job kept');
+    assert.ok(keptIds.includes(3), 'recent unique job kept');
+    assert.ok(prunedIds.includes(2), 'recent duplicate pruned');
+    assert.ok(prunedIds.includes(4), 'old duplicate pruned');
+    assert.ok(keptIds.includes(7), 'yearly representative kept');
 });

@@ -1,7 +1,8 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import Validator from '../lib/validator.js';
 
-test('Valid Feature', (t) => {
+test('Valid Feature', () => {
     const validator = new Validator('addresses');
     validator.test({
         type: 'Feature',
@@ -15,7 +16,7 @@ test('Valid Feature', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 1,
         failures: {
             geometry: 0,
@@ -23,11 +24,9 @@ test('Valid Feature', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Missing Number', (t) => {
+test('Missing Number', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -41,7 +40,7 @@ test('Missing Number', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 0,
@@ -49,11 +48,9 @@ test('Missing Number', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Empty Number', (t) => {
+test('Empty Number', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -68,7 +65,7 @@ test('Empty Number', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 0,
@@ -76,11 +73,9 @@ test('Empty Number', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Whitespace Number', (t) => {
+test('Whitespace Number', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -95,7 +90,7 @@ test('Whitespace Number', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 0,
@@ -103,11 +98,9 @@ test('Whitespace Number', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Too Large Number', (t) => {
+test('Too Large Number', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -122,7 +115,7 @@ test('Too Large Number', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 0,
@@ -130,11 +123,9 @@ test('Too Large Number', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Missing Street', (t) => {
+test('Missing Street', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -148,7 +139,7 @@ test('Missing Street', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 0,
@@ -156,11 +147,9 @@ test('Missing Street', (t) => {
             street: 1
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Empty Street', (t) => {
+test('Empty Street', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -175,7 +164,7 @@ test('Empty Street', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 0,
@@ -183,11 +172,9 @@ test('Empty Street', (t) => {
             street: 1
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Invalid Coords - No Geom', (t) => {
+test('Invalid Coords - No Geom', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -199,7 +186,7 @@ test('Invalid Coords - No Geom', (t) => {
         geometry: false
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 1,
@@ -207,10 +194,8 @@ test('Invalid Coords - No Geom', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
-test('Invalid Coords - Lng', (t) => {
+test('Invalid Coords - Lng', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -225,7 +210,7 @@ test('Invalid Coords - Lng', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 1,
@@ -233,11 +218,9 @@ test('Invalid Coords - Lng', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Invalid Coords - Lat', (t) => {
+test('Invalid Coords - Lat', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -252,7 +235,7 @@ test('Invalid Coords - Lat', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 0,
         failures: {
             geometry: 1,
@@ -260,11 +243,9 @@ test('Invalid Coords - Lat', (t) => {
             street: 0
         }
     }, 'expected stats');
-
-    t.end();
 });
 
-test('Multi Features', (t) => {
+test('Multi Features', () => {
     const validator = new Validator('addresses');
 
     validator.test({
@@ -303,7 +284,7 @@ test('Multi Features', (t) => {
         }
     });
 
-    t.deepEquals(validator.stats, {
+    assert.deepEqual(validator.stats, {
         valid: 2,
         failures: {
             geometry: 0,
@@ -311,6 +292,4 @@ test('Multi Features', (t) => {
             street: 1
         }
     });
-
-    t.end();
 });

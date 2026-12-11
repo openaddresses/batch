@@ -1,26 +1,24 @@
 import fs from 'fs';
 import path from 'path';
 import Job from '../lib/job.js';
-import test from 'tape';
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
 import stream from 'stream';
-import Sinon from 'sinon';
 import S3 from '@aws-sdk/client-s3';
 
-test('Job#compress', async (t) => {
+test('Job#compress', async () => {
     try {
         const job = new Job(true, 1);
 
         fs.writeFileSync(path.resolve(job.tmp, 'out.geojson'), 'test-string');
 
-        t.ok(await job.compress());
+        assert.ok(await job.compress());
     } catch (err) {
-        t.error(err);
+        assert.ifError(err);
     }
-
-    t.end();
 });
 
-test('Job#s3_down', async (t) => {
+test('Job#s3_down', async () => {
     try {
         const job = new Job(true, 1);
 
@@ -30,9 +28,9 @@ test('Job#s3_down', async (t) => {
 
         job.specific = JSON.parse(fs.readFileSync(new URL('./fixtures/us-or-clackamas.json', import.meta.url))).layers.addresses[0];
 
-        Sinon.stub(S3.S3Client.prototype, 'send').callsFake((command) => {
-            t.ok(command instanceof S3.GetObjectCommand);
-            t.deepEquals(command.input, {
+        mock.method(S3.S3Client.prototype, 'send', (command) => {
+            assert.ok(command instanceof S3.GetObjectCommand);
+            assert.deepEqual(command.input, {
                 Bucket: 'data.openaddresses.io',
                 Key: 'cache/us-or-clackamas.zip'
             });
@@ -49,13 +47,11 @@ test('Job#s3_down', async (t) => {
 
         await job.s3_down();
 
-        t.equals(job.specific.protocol, 'file', 'protocol: file');
-        t.ok(job.specific.data.match(/file:\/\//), 'data: <file://> prefix');
+        assert.equal(job.specific.protocol, 'file', 'protocol: file');
+        assert.ok(job.specific.data.match(/file:\/\//), 'data: <file://> prefix');
     } catch (err) {
-        t.error(err);
+        assert.ifError(err);
     }
 
-    Sinon.restore();
-
-    t.end();
+    mock.restoreAll();
 });

@@ -1,25 +1,26 @@
 import Stats from '../lib/stats.js';
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-test('Stats()', (t) => {
+test('Stats()', () => {
     try {
         new Stats();
-        t.fail();
+        assert.fail();
     } catch (err) {
-        t.equals(err.message, 'Stats.file must be a URL');
+        assert.equal(err.message, 'Stats.file must be a URL');
     }
 
     try {
         new Stats('fake');
-        t.fail();
+        assert.fail();
     } catch (err) {
-        t.equals(err.message, 'Stats.file must be a URL');
+        assert.equal(err.message, 'Stats.file must be a URL');
     }
 
     const stats = new Stats(new URL('./fixtures/addresses.geojson', import.meta.url), 'addresses');
 
-    t.ok(/\/fixtures\/addresses.geojson/.test(stats.file), 'stats.file: <geojson>');
-    t.deepEquals(stats.stats, {
+    assert.ok(/\/fixtures\/addresses.geojson/.test(stats.file), 'stats.file: <geojson>');
+    assert.deepEqual(stats.stats, {
         count: 0,
         bounds: [],
         addresses: {
@@ -42,23 +43,21 @@ test('Stats()', (t) => {
             }
         }
     }, 'stats.stats: { ... }');
-
-    t.end();
 });
 
-test('Stats#calc', async (t) => {
+test('Stats#calc', async () => {
     const stats = new Stats(new URL('./fixtures/addresses.geojson', import.meta.url), 'addresses');
 
     try {
         await stats.calc();
     } catch (err) {
-        t.error(err);
+        assert.ifError(err);
     }
 
-    t.deepEquals(stats.stats.bounds, [-74.9834588, 40.0546411, -74.9679742, 40.0614019], 'Stats.stats.bounds: [ ... ]');
-    t.equals(stats.stats.count, 100, 'stats.stats.count: 100');
+    assert.deepEqual(stats.stats.bounds, [-74.9834588, 40.0546411, -74.9679742, 40.0614019], 'Stats.stats.bounds: [ ... ]');
+    assert.equal(stats.stats.count, 100, 'stats.stats.count: 100');
 
-    t.deepEquals(stats.stats.addresses, {
+    assert.deepEqual(stats.stats.addresses, {
         counts: {
             unit: 0,
             number: 83,
@@ -77,23 +76,19 @@ test('Stats#calc', async (t) => {
             }
         }
     }, 'stats.stats.addresses: { ... }');
-
-    t.end();
 });
 
-test('Stats#calc - parcels', async (t) => {
+test('Stats#calc - parcels', async () => {
     const stats = new Stats(new URL('./fixtures/parcels.geojson', import.meta.url), 'parcels');
 
-    t.deepEquals(stats.stats.parcels.counts, { owners: 0 }, 'stats.stats.parcels.counts: { owners: 0 }');
+    assert.deepEqual(stats.stats.parcels.counts, { owners: 0 }, 'stats.stats.parcels.counts: { owners: 0 }');
 
     try {
         await stats.calc();
     } catch (err) {
-        t.error(err);
+        assert.ifError(err);
     }
 
-    t.equals(stats.stats.count, 3, 'stats.stats.count: 3');
-    t.deepEquals(stats.stats.parcels.counts, { owners: 2 }, 'stats.stats.parcels.counts: { owners: 2 }');
-
-    t.end();
+    assert.equal(stats.stats.count, 3, 'stats.stats.count: 3');
+    assert.deepEqual(stats.stats.parcels.counts, { owners: 2 }, 'stats.stats.parcels.counts: { owners: 2 }');
 });

@@ -20,6 +20,7 @@ export interface DataListItem {
     latest_job: number | null;
     output: Record<string, boolean> | null;
     size: number | null;
+    count: number | null;
     map: number | null;
     s3: string;
     [k: string]: unknown;
@@ -36,6 +37,7 @@ interface DataRawRow {
     latest_job: number | string | null;
     output: Record<string, boolean> | null;
     size: number | string | null;
+    count: number | string | null;
     map: number | string | null;
     [k: string]: unknown;
 }
@@ -112,6 +114,7 @@ export default class DataModel extends Modeler<GenericTable> {
                         job.name,
                         job.output,
                         job.size,
+                        job.count,
                         job.map
                     FROM
                         job
@@ -155,6 +158,7 @@ export default class DataModel extends Modeler<GenericTable> {
                     ) AS latest_job,
                     job.output,
                     job.size,
+                    job.count,
                     job.map
                 FROM
                     results
@@ -189,6 +193,7 @@ export default class DataModel extends Modeler<GenericTable> {
                     failing.id AS latest_job,
                     failing.output,
                     failing.size,
+                    failing.count,
                     failing.map
                 FROM
                     failing
@@ -229,6 +234,7 @@ export default class DataModel extends Modeler<GenericTable> {
                 latest_job: num(row.latest_job),
                 output: row.output,
                 size: num(row.size),
+                count: num(row.count),
                 map: num(row.map),
                 s3: DataModel.s3(row.job),
             });

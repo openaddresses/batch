@@ -36,8 +36,8 @@ export default class Meta {
         }
 
         let first = true;
-        let jobs = false;
-        let instances = false;
+        let jobs;
+        let instances;
 
         const batch = new Batch.BatchClient({ region: process.env.AWS_DEFAULT_REGION });
 

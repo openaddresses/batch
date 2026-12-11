@@ -9,7 +9,6 @@ import { pipeline } from 'node:stream/promises';
 import S3 from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import Stats from './stats.js';
-import find from 'find';
 
 /**
  * @class Job
@@ -99,10 +98,19 @@ export default class Job {
         return this.source;
     }
 
-    static find(pattern, path) {
-        return new Promise((resolve) => {
-            find.file(pattern, path, resolve);
-        });
+    /**
+     * Recursively find files with the given name
+     *
+     * @param {string} name
+     * @param {string} dir
+     * @returns {Promise<string[]>} Absolute file paths
+     */
+    static async find(name, dir) {
+        const entries = await fs.promises.readdir(dir, { recursive: true, withFileTypes: true });
+
+        return entries
+            .filter((entry) => entry.isFile() && entry.name === name)
+            .map((entry) => path.join(entry.parentPath, entry.name));
     }
 
     /**
@@ -144,12 +152,7 @@ export default class Job {
     }
 
     async compress() {
-        let data = [];
-        try {
-            data = await Job.find('out.geojson', this.tmp);
-        } catch (err) {
-            throw new Error(err);
-        }
+        const data = await Job.find('out.geojson', this.tmp);
 
         if (!data || !data.length) {
             throw new Error('out.geojson not found');

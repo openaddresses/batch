@@ -1,4 +1,5 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -40,18 +41,17 @@ function fakeWriters() {
     };
 }
 
-test('assignSourceFeatures streams a source file line by line into shard writers', async (t) => {
+test('assignSourceFeatures streams a source file line by line into shard writers', async () => {
     const file = tmpSource([feature(1), feature(2), '', feature(3), '']);
     const writers = fakeWriters();
 
     await assignSourceFeatures(file, 'a.json', singleTileCellToTile(), writers);
 
-    t.equals(writers.core.length, 3, 'blank lines are skipped, real features are written');
-    t.equals(writers.core[2].feat.properties.number, '3');
-    t.end();
+    assert.equal(writers.core.length, 3, 'blank lines are skipped, real features are written');
+    assert.equal(writers.core[2].feat.properties.number, '3');
 });
 
-test('assignSourceFeatures skips a malformed line without aborting the source', async (t) => {
+test('assignSourceFeatures skips a malformed line without aborting the source', async () => {
     const file = tmpSource([feature(1), '{"type": "Feature", "propert', feature(2)]);
     const writers = fakeWriters();
 
@@ -65,12 +65,11 @@ test('assignSourceFeatures skips a malformed line without aborting the source', 
         console.error = original;
     }
 
-    t.equals(writers.core.length, 2, 'the good features either side of the bad line are kept');
-    t.equals(logs.length, 1, 'the malformed line is logged once');
-    t.end();
+    assert.equal(writers.core.length, 2, 'the good features either side of the bad line are kept');
+    assert.equal(logs.length, 1, 'the malformed line is logged once');
 });
 
-test('assignSourceFeatures reads a file whose total size exceeds the V8 max string length in chunks', async (t) => {
+test('assignSourceFeatures reads a file whose total size exceeds the V8 max string length in chunks', async () => {
     // Not a real 512MB file (too slow for CI) - this just pins the contract
     // that the reader never materializes the whole file as one JS string,
     // which is what readFileSync(..., 'utf8') used to do, nor as one array
@@ -92,36 +91,33 @@ test('assignSourceFeatures reads a file whose total size exceeds the V8 max stri
         fs.readFileSync = readFileSync;
     }
 
-    t.equals(writers.core.length, 5000);
-    t.equals(readWholeFile, false, 'the source file is never slurped with readFileSync');
-    t.end();
+    assert.equal(writers.core.length, 5000);
+    assert.equal(readWholeFile, false, 'the source file is never slurped with readFileSync');
 });
 
-test('SHARD_FEATURE_BUDGET is a defined, conservative per-tile safety limit', (t) => {
-    t.equals(typeof SHARD_FEATURE_BUDGET, 'number');
+test('SHARD_FEATURE_BUDGET is a defined, conservative per-tile safety limit', () => {
+    assert.equal(typeof SHARD_FEATURE_BUDGET, 'number');
     // api/lib/batch.js runs the collect job with --max-old-space-size=10000;
     // at ~1.5KB/feature that heap ceiling is ~6.8M features. Unlike the old
     // whole-collection MAX_PROCESSED_FEATURES, this now bounds a single
     // tile's working set, so it should sit well under that ceiling with
     // room to spare for the boundary set and multiple in-flight structures.
-    t.ok(SHARD_FEATURE_BUDGET > 0 && SHARD_FEATURE_BUDGET <= 2000000, 'budget leaves wide headroom under the batch worker\'s 10000MB old-space heap ceiling');
-    t.end();
+    assert.ok(SHARD_FEATURE_BUDGET > 0 && SHARD_FEATURE_BUDGET <= 2000000, 'budget leaves wide headroom under the batch worker\'s 10000MB old-space heap ceiling');
 });
 
-test('SHARD_FEATURE_LIMIT leaves room for a budget-sized tile plus its borrowed boundary records', (t) => {
-    t.equals(typeof SHARD_FEATURE_LIMIT, 'number');
+test('SHARD_FEATURE_LIMIT leaves room for a budget-sized tile plus its borrowed boundary records', () => {
+    assert.equal(typeof SHARD_FEATURE_LIMIT, 'number');
     // The 2026-10-11 and 2026-10-18 global runs skipped 35 shards of
     // 1.005M-1.23M features because core + borrowed was checked against the
     // same budget the tiles were split to. The limit must clear those with
     // margin...
-    t.ok(SHARD_FEATURE_LIMIT >= 2 * SHARD_FEATURE_BUDGET, 'limit is well above the split budget');
+    assert.ok(SHARD_FEATURE_LIMIT >= 2 * SHARD_FEATURE_BUDGET, 'limit is well above the split budget');
     // ...while staying under the 10000MB old-space heap at ~1.5KB/feature
     // (~6.8M features), with room for the rest of the process.
-    t.ok(SHARD_FEATURE_LIMIT <= 4000000, 'limit stays well under the heap ceiling');
-    t.end();
+    assert.ok(SHARD_FEATURE_LIMIT <= 4000000, 'limit stays well under the heap ceiling');
 });
 
-test('createProgressLogger logs at most once per interval plus always the final item', (t) => {
+test('createProgressLogger logs at most once per interval plus always the final item', () => {
     let clock = 0;
     const lines = [];
     const error = console.error;
@@ -143,14 +139,13 @@ test('createProgressLogger logs at most once per interval plus always the final 
         console.error = error;
     }
 
-    t.deepEquals(lines, [
+    assert.deepEqual(lines, [
         'ok - processing: 3/5, 10 skipped',
         'ok - processing: 5/5'
     ]);
-    t.end();
 });
 
-test('writeFeatures waits for drain instead of queueing unbounded writes', async (t) => {
+test('writeFeatures waits for drain instead of queueing unbounded writes', async () => {
     const written = [];
     let pending = null;
 
@@ -169,7 +164,7 @@ test('writeFeatures waits for drain instead of queueing unbounded writes', async
     const done = writeFeatures(out, features);
 
     await new Promise((resolve) => setImmediate(resolve));
-    t.equals(written.length, 1, 'only the first feature is written before backpressure is respected');
+    assert.equal(written.length, 1, 'only the first feature is written before backpressure is respected');
 
     while (pending) {
         const cb = pending;
@@ -180,12 +175,11 @@ test('writeFeatures waits for drain instead of queueing unbounded writes', async
 
     await done;
 
-    t.equals(written.length, 3, 'every feature is eventually written');
-    t.deepEquals(written.map((w) => JSON.parse(w)), features, 'features are written in order as ndjson');
-    t.end();
+    assert.equal(written.length, 3, 'every feature is eventually written');
+    assert.deepEqual(written.map((w) => JSON.parse(w)), features, 'features are written in order as ndjson');
 });
 
-test('writeFeatures rejects if the stream errors while it is waiting to drain', async (t) => {
+test('writeFeatures rejects if the stream errors while it is waiting to drain', async () => {
     const out = new Writable({
         highWaterMark: 1,
         write() {
@@ -200,10 +194,8 @@ test('writeFeatures rejects if the stream errors while it is waiting to drain', 
 
     try {
         await done;
-        t.fail('writeFeatures should reject when the stream errors');
+        assert.fail('writeFeatures should reject when the stream errors');
     } catch (err) {
-        t.equals(err.message, 'disk full', 'the stream error is surfaced, not hung on forever');
+        assert.equal(err.message, 'disk full', 'the stream error is surfaced, not hung on forever');
     }
-
-    t.end();
 });

@@ -299,6 +299,11 @@
         "query": false,
         "res": false
     },
+    "GET /map/:mapid/source": {
+        "body": false,
+        "query": false,
+        "res": true
+    },
     "GET /map/:z/:x/:y.mvt": {
         "body": false,
         "query": false,

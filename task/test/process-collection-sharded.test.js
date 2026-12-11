@@ -1,4 +1,5 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { countCoordinate, buildTiles, assignTiles, DEFAULT_CELL_DEG } from '../lib/tiling.js';
 import { buildShardFeatures } from '../lib/process-shard.js';
 
@@ -6,7 +7,7 @@ function feature(props, coords) {
     return { type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: coords } };
 }
 
-test('a duplicate pair split across two tiles collapses to exactly one emitted feature', (t) => {
+test('a duplicate pair split across two tiles collapses to exactly one emitted feature', () => {
     // Two records ~5m apart (well within match range) placed to land in
     // different tiles once a tiny budget forces a split near that point.
     const records = [
@@ -20,7 +21,7 @@ test('a duplicate pair split across two tiles collapses to exactly one emitted f
     for (const r of records) countCoordinate(counts, r.coords[0], r.coords[1], DEFAULT_CELL_DEG);
     const { tiles, cellToTile } = buildTiles(counts, { budget: 1, cellDeg: DEFAULT_CELL_DEG, floorDeg: DEFAULT_CELL_DEG });
 
-    t.ok(tiles.length >= 2, 'the distant record forces at least two tiles');
+    assert.ok(tiles.length >= 2, 'the distant record forces at least two tiles');
 
     // Assign every record to its home + borrowed tiles.
     const coreByTile = tiles.map(() => new Map());
@@ -43,7 +44,6 @@ test('a duplicate pair split across two tiles collapses to exactly one emitted f
     }
 
     const nearby = emitted.filter((f) => f.properties.number === '10');
-    t.equals(nearby.length, 1, 'the near-duplicate pair is emitted exactly once total, however many tiles it spans');
-    t.equals(emitted.length, 2, 'the unrelated distant record is also emitted, giving two features overall');
-    t.end();
+    assert.equal(nearby.length, 1, 'the near-duplicate pair is emitted exactly once total, however many tiles it spans');
+    assert.equal(emitted.length, 2, 'the unrelated distant record is also emitted, giving two features overall');
 });

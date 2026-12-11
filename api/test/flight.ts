@@ -94,7 +94,7 @@ export default class Flight {
             this.routes = {};
 
             for (const route of Object.keys(this.schema)) {
-                this.routes[route] = new RegExp(pathToRegexp(route.split(' ').join(' /api')) as unknown as string);
+                this.routes[route] = pathToRegexp(route.split(' ').join(' /api')).regexp;
             }
         });
     }

@@ -6,8 +6,7 @@ import type { PgInsertValue } from 'drizzle-orm/pg-core';
 import Err from '@openaddresses/batch-error';
 import { sql, eq, and, gt, lt, asc, desc, ilike, inArray, notExists } from 'drizzle-orm';
 import fs from 'fs';
-import area from '@turf/area';
-import difference from '@turf/difference';
+import { area, difference, feature, featureCollection } from '@turf/turf';
 import CloudWatchLogs from '@aws-sdk/client-cloudwatch-logs';
 import { stringify } from 'csv-stringify/sync';
 import { Job, Run, Data } from '../schema.js';
@@ -346,7 +345,7 @@ export default class JobModel extends Modeler<GenericTable> {
 
         const compareBounds = compare.bounds as unknown as Polygon;
         const masterBounds = master.bounds as unknown as Polygon;
-        const geom = difference(masterBounds, compareBounds);
+        const geom = difference(featureCollection([feature(masterBounds), feature(compareBounds)]));
         const ccount = Number(compare.count ?? 0);
         const mcount = Number(master.count ?? 0);
         return {
@@ -386,7 +385,7 @@ export default class JobModel extends Modeler<GenericTable> {
     async log(job: JobAugmented, format = 'json'): Promise<SingleLogResponseType | string> {
         if (!job.loglink) throw new Err(404, null, 'Job has not produced a log');
 
-        let rawEvents: Array<{ timestamp?: number; message?: string }> = [];
+        let rawEvents: Array<{ timestamp?: number; message?: string }>;
 
         try {
             const res = await cwl.send(new CloudWatchLogs.GetLogEventsCommand({

@@ -1,10 +1,9 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import CP from 'child_process';
 
-test('ogr2ogr installed', (t) => {
+test('ogr2ogr installed', () => {
 
     const ogr = String(CP.execSync('ogr2ogr --version'));
-    t.ok(ogr.match(/GDAL [0-9]+\.[0-9]+\.[0-9]+/), 'GDAL <version>');
-
-    t.end();
+    assert.ok(ogr.match(/GDAL [0-9]+\.[0-9]+\.[0-9]+/), 'GDAL <version>');
 });

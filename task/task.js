@@ -6,15 +6,15 @@ import CP from 'child_process';
 import fs from 'node:fs';
 import Meta from './lib/meta.js';
 import Tippecanoe from './lib/tippecanoe.js';
-import minimist from 'minimist';
+import { parseArgs } from 'node:util';
 
 const config = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url)));
 
-const args = minimist(process.argv, {
-    boolean: ['interactive'],
-    alias: {
-        interactive: 'i'
-    }
+const { values: args } = parseArgs({
+    options: {
+        interactive: { type: 'boolean', short: 'i' }
+    },
+    strict: false
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {

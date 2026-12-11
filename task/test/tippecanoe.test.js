@@ -1,7 +1,8 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { parseProcStatus } from '../lib/tippecanoe.js';
 
-test('parseProcStatus reads resident and peak resident memory in kB', (t) => {
+test('parseProcStatus reads resident and peak resident memory in kB', () => {
     const status = [
         'Name:\ttippecanoe',
         'VmPeak:\t 9000000 kB',
@@ -10,12 +11,10 @@ test('parseProcStatus reads resident and peak resident memory in kB', (t) => {
         'Threads:\t8'
     ].join('\n');
 
-    t.deepEquals(parseProcStatus(status), { rssKb: 3100000, peakKb: 4200000 });
-    t.end();
+    assert.deepEqual(parseProcStatus(status), { rssKb: 3100000, peakKb: 4200000 });
 });
 
-test('parseProcStatus returns nulls for fields it cannot find', (t) => {
-    t.deepEquals(parseProcStatus('Name:\ttippecanoe\nThreads:\t8\n'), { rssKb: null, peakKb: null });
-    t.deepEquals(parseProcStatus(''), { rssKb: null, peakKb: null });
-    t.end();
+test('parseProcStatus returns nulls for fields it cannot find', () => {
+    assert.deepEqual(parseProcStatus('Name:\ttippecanoe\nThreads:\t8\n'), { rssKb: null, peakKb: null });
+    assert.deepEqual(parseProcStatus(''), { rssKb: null, peakKb: null });
 });

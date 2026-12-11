@@ -15,7 +15,7 @@ import Meta from './lib/meta.js';
 import { badGeometry, MAX_POLYGON_EXTENT_DEG } from './lib/extent.js';
 import { Unzip } from 'zlib';
 import split2 from 'split2';
-import minimist from 'minimist';
+import { parseArgs } from 'node:util';
 import S3 from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
@@ -51,12 +51,14 @@ const zooms = {
 // the practical limits, not Node.js event loop.
 const DOWNLOAD_CONCURRENCY = 200;
 
-const args = minimist(process.argv, {
-    boolean: ['interactive', 'fabric', 'border'],
-    string: ['layer'],
-    alias: {
-        interactive: 'i'
-    }
+const { values: args } = parseArgs({
+    options: {
+        interactive: { type: 'boolean', short: 'i' },
+        fabric: { type: 'boolean' },
+        border: { type: 'boolean' },
+        layer: { type: 'string' }
+    },
+    strict: false
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {

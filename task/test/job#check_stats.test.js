@@ -1,7 +1,8 @@
-import test from 'tape';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import Job from '../lib/job.js';
 
-test('Count: 10% Reduction', async (t) => {
+test('Count: 10% Reduction', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -34,17 +35,16 @@ test('Count: 10% Reduction', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, {
+    assert.deepEqual(job_update, {
         status: 'Warn'
     }, 'job.status: Warn');
-    t.deepEquals(job_err, [{
+    assert.deepEqual(job_err, [{
         job: 1,
         message: 'Feature count dropped by 10'
     }], 'joberror: Feature count dropped by 10');
-    t.end();
 });
 
-test('Count: 9% Reduction', async (t) => {
+test('Count: 9% Reduction', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -77,12 +77,11 @@ test('Count: 9% Reduction', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, false);
-    t.deepEquals(job_err, []);
-    t.end();
+    assert.deepEqual(job_update, false);
+    assert.deepEqual(job_err, []);
 });
 
-test('Address Count: 10% Reduction', async (t) => {
+test('Address Count: 10% Reduction', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -119,19 +118,17 @@ test('Address Count: 10% Reduction', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, {
+    assert.deepEqual(job_update, {
         status: 'Warn'
     }, 'job.status: Warn');
 
-    t.deepEquals(job_err, [{
+    assert.deepEqual(job_err, [{
         job: 1,
         message: '"number" prop dropped by 10'
     }], 'joberror: "number" prop dropped by 10');
-
-    t.end();
 });
 
-test('Address Count: 9% Reduction', async (t) => {
+test('Address Count: 9% Reduction', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -168,13 +165,11 @@ test('Address Count: 9% Reduction', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, false);
-    t.deepEquals(job_err, []);
-
-    t.end();
+    assert.deepEqual(job_update, false);
+    assert.deepEqual(job_err, []);
 });
 
-test('Street Count: 10% Reduction', async (t) => {
+test('Street Count: 10% Reduction', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -213,19 +208,17 @@ test('Street Count: 10% Reduction', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, {
+    assert.deepEqual(job_update, {
         status: 'Warn'
     }, 'job.status: Warn');
 
-    t.deepEquals(job_err, [{
+    assert.deepEqual(job_err, [{
         job: 1,
         message: '"street" prop dropped by 10'
     }], 'joberror: "street" prop dropped by 10');
-
-    t.end();
 });
 
-test('Street Count: 9% Reduction', async (t) => {
+test('Street Count: 9% Reduction', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -264,13 +257,11 @@ test('Street Count: 9% Reduction', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, false);
-    t.deepEquals(job_err, []);
-
-    t.end();
+    assert.deepEqual(job_update, false);
+    assert.deepEqual(job_err, []);
 });
 
-test('Address Count: No Addresses', async (t) => {
+test('Address Count: No Addresses', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -309,16 +300,14 @@ test('Address Count: No Addresses', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, { status: 'Warn' });
-    t.deepEquals(job_err, [
+    assert.deepEqual(job_update, { status: 'Warn' });
+    assert.deepEqual(job_err, [
         { job: 1, message: '"number" prop dropped by 100' },
         { job: 1, message: 'Number fields are all empty' }
     ]);
-
-    t.end();
 });
 
-test('Address Count: No Streets', async (t) => {
+test('Address Count: No Streets', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -357,18 +346,16 @@ test('Address Count: No Streets', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, { status: 'Warn' });
-    t.deepEquals(job_err, [
+    assert.deepEqual(job_update, { status: 'Warn' });
+    assert.deepEqual(job_err, [
         { job: 1, message: '"number" prop dropped by 100' },
         { job: 1, message: '"street" prop dropped by 100' },
         { job: 1, message: 'Number fields are all empty' },
         { job: 1, message: 'Street fields are all empty' }
     ]);
-
-    t.end();
 });
 
-test('Address Count: No Valid Addresses', async (t) => {
+test('Address Count: No Valid Addresses', async () => {
     const job = new Job(true, 1);
     job.layer = 'addresses';
 
@@ -408,14 +395,12 @@ test('Address Count: No Valid Addresses', async (t) => {
         }
     });
 
-    t.deepEquals(job_update, { status: 'Warn' });
-    t.deepEquals(job_err, [
+    assert.deepEqual(job_update, { status: 'Warn' });
+    assert.deepEqual(job_err, [
         { job: 1, message: '"number" prop dropped by 100' },
         { job: 1, message: '"street" prop dropped by 100' },
         { job: 1, message: 'Number fields are all empty' },
         { job: 1, message: 'Street fields are all empty' },
         { job: 1, message: 'No Valid Address Features' }
     ]);
-
-    t.end();
 });

@@ -1,16 +1,15 @@
 import { interactive } from './lib/pre.js';
 
 import Meta from './lib/meta.js';
-import ogr2ogr from 'ogr2ogr';
+import { spawn } from 'node:child_process';
 import { pipeline } from 'stream/promises';
 import fs from 'fs';
 import path from 'path';
-import { mkdirp } from 'mkdirp';
 import S3 from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { Unzip } from 'zlib';
-import archiver from 'archiver';
-import minimist from 'minimist';
+import { ZipArchive } from 'archiver';
+import { parseArgs } from 'node:util';
 
 const s3 = new S3.S3Client({
     region: process.env.AWS_DEFAULT_REGION
@@ -27,11 +26,11 @@ const r2 = new S3.S3Client({
 
 const DRIVE = '/tmp';
 
-const args = minimist(process.argv, {
-    boolean: ['interactive'],
-    alias: {
-        interactive: 'i'
-    }
+const { values: args } = parseArgs({
+    options: {
+        interactive: { type: 'boolean', short: 'i' }
+    },
+    strict: false
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -92,8 +91,7 @@ async function cli() {
         await oa.cmd('export', 'update', update);
 
         const tmp = path.resolve(DRIVE, Math.random().toString(36).substring(2, 15));
-        await mkdirp(path.resolve(tmp));
-        await mkdirp(path.resolve(tmp, './export'));
+        await fs.promises.mkdir(path.resolve(tmp, './export'), { recursive: true });
 
         console.error(`ok - tmp: ${tmp}`);
 
@@ -166,7 +164,7 @@ function archive(tmp) {
                 return resolve(path.resolve(tmp, 'export.zip'));
             });
 
-        const arch = archiver('zip', {
+        const arch = new ZipArchive({
             zlib: { level: 9 }
         }).on('warning', (err) => {
             console.error('not ok - WARN: ' + err);
@@ -186,7 +184,7 @@ function archive(tmp) {
     });
 }
 
-function convert(tmp, loc, exp, job) {
+export async function convert(tmp, loc, exp, job) {
     let timeout = 600000;
     if (
         job.source_name.match(/statewide$/)
@@ -198,47 +196,27 @@ function convert(tmp, loc, exp, job) {
         timeout = timeout * 4;
     }
 
-    let ogr = ogr2ogr(loc)
-        .timeout(timeout)
-        .skipfailures()
-        .onStderr((data) => {
-            console.error(data);
-        });
+    if (!['shapefile', 'csv'].includes(exp.format)) throw new Error(`Unsupported export format: ${exp.format}`);
 
-    if (exp.format === 'shapefile') {
-        return new Promise((resolve, reject) => {
-            const inp = ogr.format('ESRI Shapefile').stream();
-            const out = fs.createWriteStream(path.resolve(tmp, 'export.zip'));
+    const format = exp.format === 'shapefile' ? 'ESRI Shapefile' : 'CSV';
+    const ext = exp.format === 'shapefile' ? 'shp' : 'csv';
 
-            out.on('error', reject);
-            inp.on('error', reject);
-            out.on('close', resolve);
-
-            inp.pipe(out);
-        });
-    } else if (exp.format === 'csv') {
-        ogr = ogr.format('csv');
-
-        if (job.layer === 'addresses') {
-            ogr = ogr.options(['-lco', 'GEOMETRY=AS_XY']);
-        } else {
-            ogr = ogr.options(['-lco', 'GEOMETRY=AS_WKT']);
-        }
-
-        return new Promise((resolve, reject) => {
-            const inp = ogr.stream();
-            const out = fs.createWriteStream(path.resolve(tmp, './export', 'export.csv'));
-
-            out.on('error', reject);
-            inp.on('error', reject);
-            out.on('close', async () => {
-                await archive(tmp);
-                return resolve();
-            });
-
-            inp.pipe(out);
-        });
+    const ogrargs = ['-f', format, '-skipfailures', path.resolve(tmp, './export', `export.${ext}`), loc];
+    if (exp.format === 'csv') {
+        ogrargs.push('-lco', job.layer === 'addresses' ? 'GEOMETRY=AS_XY' : 'GEOMETRY=AS_WKT');
     }
+
+    await new Promise((resolve, reject) => {
+        spawn('ogr2ogr', ogrargs, {
+            timeout,
+            stdio: ['ignore', 'ignore', 'inherit']
+        }).on('error', reject).on('close', (code, signal) => {
+            if (code === 0) return resolve();
+            return reject(new Error(`ogr2ogr exited with ${signal || `code ${code}`}`));
+        });
+    });
+
+    return await archive(tmp);
 }
 
 async function get_source(tmp, jobid) {

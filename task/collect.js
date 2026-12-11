@@ -1,20 +1,19 @@
 // Does not need to mark instance
 // as protected as it runs on a managed queue
 import { interactive } from './lib/pre.js';
+import { globFiles } from './lib/glob.js';
 import { PromisePool } from '@supercharge/promise-pool';
 
-import { globSync } from 'glob';
 import os from 'node:os';
 import { Unzip } from 'zlib';
 import split from 'split2';
 import { pipeline } from 'stream/promises';
 import fs from 'node:fs';
 import path from 'node:path';
-import { mkdirp } from 'mkdirp';
 import S3 from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
-import archiver from 'archiver';
-import minimist from 'minimist';
+import { ZipArchive } from 'archiver';
+import { parseArgs } from 'node:util';
 import readline from 'node:readline';
 import { Readable, Transform } from 'node:stream';
 import { loadBoundaries } from './lib/boundaries.js';
@@ -30,11 +29,11 @@ const s3 = new S3.S3Client({
 
 const DRIVE = '/tmp';
 
-const args = minimist(process.argv, {
-    boolean: ['interactive'],
-    alias: {
-        interactive: 'i'
-    }
+const { values: args } = parseArgs({
+    options: {
+        interactive: { type: 'boolean', short: 'i' }
+    },
+    strict: false
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -111,10 +110,7 @@ async function collect(tmp, collection, oa, boundaries) {
     let collection_data = [];
 
     for (const source of collection.sources) {
-        collection_data = collection_data.concat(globSync(source, {
-            nodir: true,
-            cwd: path.resolve(tmp, 'sources')
-        }));
+        collection_data = collection_data.concat(globFiles(source, path.resolve(tmp, 'sources')));
     }
 
     collection_data = collection_data.filter((d) => {
@@ -487,7 +483,7 @@ async function get_source(oa, tmp, data, stats) {
     const source = `${path.parse(data.source).name}-${data.layer}-${data.name}.geojson`;
     const source_meta = `${path.parse(data.source).name}-${data.layer}-${data.name}.geojson.meta`;
 
-    await mkdirp(path.resolve(tmp, 'sources', dir));
+    await fs.promises.mkdir(path.resolve(tmp, 'sources', dir), { recursive: true });
 
     const job = await oa.cmd('job', 'get', {
         ':job': data.job
@@ -599,7 +595,7 @@ function zip_processed(tmp, geojsonPath, name) {
                 return resolve(path.resolve(tmp, `${name}-processed.zip`));
             });
 
-        const archive = archiver('zip', {
+        const archive = new ZipArchive({
             zlib: { level: 9 }
         }).on('warning', (err) => {
             console.error('not ok - WARN: ' + err);
@@ -706,7 +702,7 @@ function zip_datas(tmp, datas, name) {
                 return resolve(path.resolve(tmp, `${name}.zip`));
             });
 
-        const archive = archiver('zip', {
+        const archive = new ZipArchive({
             zlib: { level: 9 }
         }).on('warning', (err) => {
             console.error('not ok - WARN: ' + err);

@@ -168,7 +168,10 @@ function process_job(job) {
 
         task.on('error', reject);
 
-        task.on('close', () => {
+        task.on('close', (code, signal) => {
+            const err = processExitError(code, signal);
+            if (err) return reject(err);
+
             job.status = 'processed';
 
             return resolve(job.tmp);
@@ -176,7 +179,24 @@ function process_job(job) {
     });
 }
 
+/**
+ * openaddr-process-one catches source errors itself and exits 0, so a
+ * non-zero code or a signal means the process crashed or was killed
+ * (e.g. SIGKILL from the OOM killer). Report that instead of the
+ * downstream "out.geojson not found".
+ *
+ * @param {number|null} code Exit code, null if killed by a signal
+ * @param {string|null} signal Signal name, null if exited normally
+ * @returns {Error|null}
+ */
+function processExitError(code, signal) {
+    if (signal) return new Error(`openaddr-process-one was killed by ${signal}`);
+    if (code !== 0) return new Error(`openaddr-process-one exited with code ${code}`);
+    return null;
+}
+
 export {
     Job,
-    flow
+    flow,
+    processExitError
 };

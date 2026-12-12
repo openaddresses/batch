@@ -92,15 +92,18 @@ export default {
             if (!this.token.length) return;
             this.loading = true;
 
-            await window.std('/api/login/reset', {
-                method: 'POST',
-                body: {
-                    token: this.token,
-                    password: this.password
-                }
-            });
+            try {
+                await window.std('/api/login/reset', {
+                    method: 'POST',
+                    body: {
+                        token: this.token,
+                        password: this.password
+                    }
+                }, false);
+            } finally {
+                this.loading = false;
+            }
 
-            this.loading = false;
             this.reset = true;
         }
     }

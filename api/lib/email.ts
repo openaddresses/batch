@@ -43,7 +43,7 @@ export default class Email {
                     button: {
                         color: 'green',
                         text: 'Verify Email',
-                        link: 'http://batch.openaddresses.io/login/verify?token=' + user.token,
+                        link: 'https://batch.openaddresses.io/login/verify?token=' + user.token,
                     },
                 },
                 outro: 'Need help, or have questions? Open an issue here: https://github.com/openaddresses/batch/issues/new/choose',
@@ -67,7 +67,7 @@ export default class Email {
                     button: {
                         color: 'green',
                         text: 'Password Reset',
-                        link: 'http://batch.openaddresses.io/login/reset?token=' + user.token,
+                        link: 'https://batch.openaddresses.io/login/reset?token=' + user.token,
                     },
                 },
                 outro: 'Need help, or have questions? Open an issue here: https://github.com/openaddresses/batch/issues/new/choose',

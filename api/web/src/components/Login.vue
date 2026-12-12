@@ -18,6 +18,31 @@
                                 <h2 class='h2 text-center mb-4'>
                                     Login to your account
                                 </h2>
+                                <div
+                                    v-if='unverified'
+                                    class='alert alert-warning'
+                                >
+                                    <div class='w-100'>
+                                        <template v-if='resent === "sent"'>
+                                            A new verification link is on its way. Check your email, then log in.
+                                        </template>
+                                        <template v-else-if='resent === "verified"'>
+                                            This account is already verified. Try logging in again.
+                                        </template>
+                                        <template v-else>
+                                            <div>
+                                                This account's email hasn't been verified yet. Use the link in your verification email, or get a new one.
+                                            </div>
+                                            <button
+                                                class='btn btn-warning w-100 mt-2'
+                                                :disabled='loading'
+                                                @click='resend'
+                                            >
+                                                Send New Verification Email
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
                                 <div class='mb-3'>
                                     <label class='form-label'>Username or Email</label>
                                     <input
@@ -75,6 +100,8 @@
 </template>
 
 <script>
+import { resendVerification } from '../util/verify.js';
+
 export default {
     name: 'Login',
     props: [],
@@ -82,11 +109,16 @@ export default {
         return {
             loading: false,
             username: '',
-            password: ''
+            password: '',
+            unverified: false,
+            resent: false
         }
     },
     methods: {
         createLogin: async function() {
+            this.unverified = false;
+            this.resent = false;
+
             try {
                 this.loading = true;
 
@@ -106,7 +138,22 @@ export default {
                 this.$router.push('/data')
             } catch (err) {
                 this.loading = false;
+
+                if (err.status === 403 && err.message === 'User has not confirmed email') {
+                    this.unverified = true;
+                    return;
+                }
+
                 throw err;
+            }
+        },
+        resend: async function() {
+            this.loading = true;
+
+            try {
+                this.resent = await resendVerification(this.username);
+            } finally {
+                this.loading = false;
             }
         }
     }

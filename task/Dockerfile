@@ -1,5 +1,5 @@
 FROM node:26-alpine3.24 AS node
-FROM 847904970422.dkr.ecr.us-east-1.amazonaws.com/batch-machine:11.1.0
+FROM 847904970422.dkr.ecr.us-east-1.amazonaws.com/batch-machine:11.2.0
 
 COPY --from=node /usr/lib /usr/lib
 COPY --from=node /usr/local/share /usr/local/share

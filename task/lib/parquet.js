@@ -6,7 +6,8 @@ import { DuckDBInstance } from '@duckdb/node-api';
 // key is missing (oa_backfill is only present on backfilled records), and
 // read_json special-cases .geojson files once the spatial extension loads.
 const COLUMNS = [
-    'hash', 'number', 'street', 'unit', 'city', 'district', 'region', 'postcode', 'id'
+    'hash', 'number', 'street', 'unit', 'city', 'district', 'region', 'postcode', 'id',
+    'country', 'region_code', 'region_raw'
 ];
 
 // Bounds DuckDB's working memory; the conversion streams so this is ample.

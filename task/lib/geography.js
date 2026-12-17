@@ -41,8 +41,9 @@ export function countryFromSourcePath(sourcePath) {
 
 /**
  * Set `country` (ISO 3166-1 alpha-2) and `region_code` (ISO 3166-2, e.g.
- * "US-MN") on a feature. Country comes from the source path, falling back
- * to the containing region boundary. region_code comes from the containing
+ * "US-MN") on a feature. Country is the value the source's conform produced,
+ * if it is a 2-letter code, then the source path's country prefix, then the
+ * containing region boundary. region_code comes from the containing
  * region boundary, and is left blank if that boundary is in a different
  * country than the source claims (a coarse border polygon, not a real
  * match).
@@ -54,9 +55,10 @@ export function addGeography(feature, sourcePath, boundaries) {
     const boundary = lookupBoundary(boundaries, 'region', lon, lat);
     const boundaryCode = boundary && boundary.code ? String(boundary.code).toUpperCase() : null;
     const boundaryCountry = boundaryCode ? boundaryCode.split('-')[0] : null;
+    const conformCountry = /^[a-z]{2}$/i.test(String(props.country || '').trim()) ? String(props.country).trim().toUpperCase() : null;
     const pathCountry = countryFromSourcePath(sourcePath);
 
-    const country = pathCountry || boundaryCountry || '';
+    const country = conformCountry || pathCountry || boundaryCountry || '';
     props.country = country;
     props.region_code = boundaryCode && boundaryCountry === country ? boundaryCode : '';
 

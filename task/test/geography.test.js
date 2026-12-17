@@ -48,6 +48,17 @@ test('addGeography sets country and ISO 3166-2 region_code', () => {
     assert.equal(f.properties.region_code, 'US-MN');
 });
 
+test('addGeography prefers a country the source conform produced', () => {
+    const f = addGeography(feature({ country: 'ca' }), 'us/mn/statewide.geojson', boundaries);
+    assert.equal(f.properties.country, 'CA');
+    assert.equal(f.properties.region_code, '', 'boundary is in the US, not CA');
+});
+
+test('addGeography ignores a conform country that is not a 2-letter code', () => {
+    const f = addGeography(feature({ country: 'United States' }), 'us/mn/statewide.geojson', boundaries);
+    assert.equal(f.properties.country, 'US');
+});
+
 test('addGeography falls back to the boundary country when the path has none', () => {
     const f = addGeography(feature({}), 'statewide.geojson', boundaries);
     assert.equal(f.properties.country, 'US');

@@ -10,14 +10,14 @@ const EMPTY_BOUNDARIES = { region: [], district: [] };
 
 test('buildShardFeatures dedupes within a single tile\'s core records', () => {
     const core = new Map([
-        ['us/ca/statewide.json', [feature({ number: '1', street: 'Main St', region: 'CA' }, [-122, 38])]],
-        ['us/ca/oakland.json', [feature({ number: '1', street: 'Main Street', region: '' }, [-122, 38])]]
+        ['us/ca/statewide.json', [feature({ number: '1', street: 'Main St', city: 'Oakland' }, [-122, 38])]],
+        ['us/ca/oakland.json', [feature({ number: '1', street: 'Main Street', city: '' }, [-122, 38])]]
     ]);
 
     const result = buildShardFeatures(core, new Map(), EMPTY_BOUNDARIES);
 
     assert.equal(result.length, 1, 'the two sources collapse to one survivor');
-    assert.equal(result[0].properties.region, 'CA', 'the more local source wins the region field');
+    assert.equal(result[0].properties.city, 'Oakland', 'the more local source wins');
 });
 
 test('buildShardFeatures drops a group whose winner is a borrowed record', () => {
@@ -52,15 +52,15 @@ test('buildShardFeatures emits a core winner even when a borrowed record loses t
 
 test('buildShardFeatures backfills the emitted survivor from a borrowed duplicate', () => {
     const core = new Map([
-        ['us/ca/oakland.json', [feature({ number: '1', street: 'Main St', region: '' }, [-122, 38])]]
+        ['us/ca/oakland.json', [feature({ number: '1', street: 'Main St', city: '' }, [-122, 38])]]
     ]);
     const borrowed = new Map([
-        ['us/ca/statewide.json', [feature({ number: '1', street: 'Main St', region: 'CA' }, [-122, 38])]]
+        ['us/ca/statewide.json', [feature({ number: '1', street: 'Main St', city: 'Oakland' }, [-122, 38])]]
     ]);
 
     const result = buildShardFeatures(core, borrowed, EMPTY_BOUNDARIES);
 
     assert.equal(result.length, 1);
-    assert.equal(result[0].properties.region, 'CA', 'backfilled from the borrowed record even though the core record wins');
-    assert.deepEqual(result[0].properties.oa_backfill, ['region']);
+    assert.equal(result[0].properties.city, 'Oakland', 'backfilled from the borrowed record even though the core record wins');
+    assert.deepEqual(result[0].properties.oa_backfill, ['city']);
 });

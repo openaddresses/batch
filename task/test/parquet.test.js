@@ -12,8 +12,8 @@ test('geojsonToGeoParquet writes GeoParquet with geo metadata', async () => {
     const dst = path.join(dir, 'out.parquet');
 
     const features = [
-        { type: 'Feature', properties: { hash: 'a', number: '1', street: 'Main', unit: '', city: 'X', district: '', region: 'NY', postcode: '1', id: '' }, geometry: { type: 'Point', coordinates: [-74.5, 40.5] } },
-        { type: 'Feature', properties: { hash: 'b', number: '2', street: 'Main', unit: '', city: '', district: '', region: 'NY', postcode: '', id: '', oa_backfill: ['region'] }, geometry: { type: 'Point', coordinates: [-73.5, 41.5] } }
+        { type: 'Feature', properties: { hash: 'a', number: '1', street: 'Main', unit: '', city: 'X', district: '', region: 'US-NY', postcode: '1', id: '', country: 'US' }, geometry: { type: 'Point', coordinates: [-74.5, 40.5] } },
+        { type: 'Feature', properties: { hash: 'b', number: '2', street: 'Main', unit: '', city: '', district: '', region: 'US-NY', postcode: '', id: '', oa_backfill: ['city'] }, geometry: { type: 'Point', coordinates: [-73.5, 41.5] } }
     ];
     fs.writeFileSync(src, features.map((f) => JSON.stringify(f)).join('\n') + '\n');
 
@@ -24,10 +24,12 @@ test('geojsonToGeoParquet writes GeoParquet with geo metadata', async () => {
         const conn = await instance.connect();
         await conn.run('INSTALL spatial; LOAD spatial');
 
-        const rows = (await conn.runAndReadAll(`SELECT hash, region, oa_backfill, ST_X(geometry) AS x FROM read_parquet('${dst}') ORDER BY hash`)).getRowObjectsJson();
+        const rows = (await conn.runAndReadAll(`SELECT hash, region, country, oa_backfill, ST_X(geometry) AS x FROM read_parquet('${dst}') ORDER BY hash`)).getRowObjectsJson();
         assert.equal(rows.length, 2, 'two rows');
         assert.equal(rows[0].x, -74.5, 'geometry round-trips');
-        assert.deepEqual(rows[1].oa_backfill, ['region'], 'oa_backfill kept');
+        assert.deepEqual(rows[1].oa_backfill, ['city'], 'oa_backfill kept');
+        assert.equal(rows[0].country, 'US', 'country column');
+        assert.equal(rows[0].region, 'US-NY', 'region column');
         assert.equal(rows[0].oa_backfill, null, 'oa_backfill null when absent');
 
         const kv = (await conn.runAndReadAll(`SELECT decode(value) AS v FROM parquet_kv_metadata('${dst}') WHERE decode(key) = 'geo'`)).getRowObjectsJson();

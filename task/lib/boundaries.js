@@ -152,12 +152,21 @@ function contains(boundary, lon, lat) {
  * a linear scan for hand-built boundary objects that carry no index.
  */
 export function lookup(boundaries, level, lon, lat) {
+    const found = lookupBoundary(boundaries, level, lon, lat);
+    return found ? found.name : null;
+}
+
+/**
+ * Like lookup(), but returns the whole matching boundary ({ code, name, ... })
+ * so callers can use its ISO code, or null if none matches.
+ */
+export function lookupBoundary(boundaries, level, lon, lat) {
     const candidates = boundaries[level] || [];
     const index = boundaries.index && boundaries.index[level];
 
     if (!index) {
         for (const boundary of candidates) {
-            if (contains(boundary, lon, lat)) return boundary.name;
+            if (contains(boundary, lon, lat)) return boundary;
         }
         return null;
     }
@@ -166,13 +175,13 @@ export function lookup(boundaries, level, lon, lat) {
     if (bucket) {
         for (const idx of bucket) {
             const boundary = candidates[idx];
-            if (contains(boundary, lon, lat)) return boundary.name;
+            if (contains(boundary, lon, lat)) return boundary;
         }
     }
 
     for (const idx of index.overflow) {
         const boundary = candidates[idx];
-        if (contains(boundary, lon, lat)) return boundary.name;
+        if (contains(boundary, lon, lat)) return boundary;
     }
 
     return null;

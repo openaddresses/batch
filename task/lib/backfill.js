@@ -1,12 +1,12 @@
 import { lookup } from './boundaries.js';
 
 // Filled from a discarded duplicate's value, if one has it.
-const DUPLICATE_FIELDS = ['region', 'district', 'city', 'postcode'];
+const DUPLICATE_FIELDS = ['district', 'city', 'postcode'];
 
 // Additionally fall back to a boundary point-in-polygon lookup. Postcode is
 // deliberately excluded - no reliable free global postcode polygon source
 // exists (see spec).
-const BOUNDARY_FIELDS = ['region', 'district'];
+const BOUNDARY_FIELDS = ['district'];
 
 function isBlank(value) {
     return !value || !String(value).trim();

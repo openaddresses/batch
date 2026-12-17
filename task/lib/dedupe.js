@@ -116,6 +116,7 @@ export function dedupeFeatures(records) {
         const [winnerIdx, ...discardedIdx] = members;
         survivors.push({
             feature: records[winnerIdx].feature,
+            sourcePath: records[winnerIdx].sourcePath,
             discarded: discardedIdx.map((i) => records[i].feature)
         });
     }

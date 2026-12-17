@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countryFromSourcePath, addGeography } from '../lib/geography.js';
+import { sourceFromPath, countryFromSourcePath, addGeography } from '../lib/geography.js';
 import { buildShardFeatures } from '../lib/process-shard.js';
 
 function feature(props, coords = [-93.5, 45]) {
@@ -74,5 +74,10 @@ test('buildShardFeatures normalizes region on the emitted survivor', () => {
 
     assert.equal(out.properties.region, 'US-MN');
     assert.equal(out.properties.country, 'US');
+    assert.equal(out.properties.source, 'us/mn/acog-counties');
     assert.equal(out.properties.oa_backfill, undefined, 'region is derived, not backfilled');
+});
+
+test('sourceFromPath drops the .geojson extension', () => {
+    assert.equal(sourceFromPath('us/mn/hennepin-addresses-county.geojson'), 'us/mn/hennepin-addresses-county');
 });

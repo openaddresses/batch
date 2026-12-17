@@ -7,7 +7,7 @@ import { DuckDBInstance } from '@duckdb/node-api';
 // read_json special-cases .geojson files once the spatial extension loads.
 const COLUMNS = [
     'hash', 'number', 'street', 'unit', 'city', 'district', 'region', 'postcode', 'id',
-    'country'
+    'country', 'source'
 ];
 
 // Bounds DuckDB's working memory; the conversion streams so this is ample.

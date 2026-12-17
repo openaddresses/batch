@@ -1,7 +1,7 @@
 import { sourcePriority } from './priority.js';
 import { dedupeFeatures } from './dedupe.js';
 import { backfillFeature } from './backfill.js';
-import { addGeography } from './geography.js';
+import { addGeography, sourceFromPath } from './geography.js';
 
 /**
  * Dedupe + backfill one tile's working set (its own core records plus
@@ -33,6 +33,7 @@ export function buildShardFeatures(coreByPath, borrowedByPath, boundaries) {
         .filter((survivor) => originByFeature.get(survivor.feature) === 'core')
         .map((survivor) => {
             backfillFeature(survivor.feature, survivor.discarded, boundaries);
+            survivor.feature.properties.source = sourceFromPath(survivor.sourcePath);
             return addGeography(survivor.feature, survivor.sourcePath, boundaries);
         });
 }

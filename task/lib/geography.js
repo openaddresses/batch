@@ -35,3 +35,12 @@ export function addGeography(feature, sourcePath, boundaries) {
 
     return feature;
 }
+
+/**
+ * The source file's path without its extension, e.g.
+ * "us/mn/hennepin-addresses-county" for us/mn/hennepin.json's addresses/county
+ * layer. Identifies exactly one job in the data listing.
+ */
+export function sourceFromPath(sourcePath) {
+    return String(sourcePath || '').replace(/\.geojson$/i, '');
+}

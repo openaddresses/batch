@@ -43,10 +43,24 @@ export async function geojsonToGeoParquet(geojsonPath, parquetPath, { tempDir } 
             "ST_GeomFromGeoJSON(json_extract(json, '$.geometry')) AS geometry"
         ].join(', ');
 
+        // Rows are ordered by country, then region, then a Hilbert curve key,
+        // so each row group covers one place and its min/max column stats
+        // (country, region, bbox) let a reader skip row groups. DuckDB
+        // spills the sort to tempDir when it exceeds MEMORY_LIMIT.
+        const hilbert = 'ST_Hilbert(ST_X(geometry), ST_Y(geometry), {min_x: -180.0, min_y: -90.0, max_x: 180.0, max_y: 90.0}::BOX_2D)';
+
         await conn.run(`
             COPY (
-                SELECT ${select}
-                FROM read_ndjson_objects(${quote(geojsonPath)})
+                SELECT * EXCLUDE (hilbert_key) FROM (
+                    SELECT *,
+                        {xmin: ST_X(geometry), ymin: ST_Y(geometry), xmax: ST_X(geometry), ymax: ST_Y(geometry)} AS bbox,
+                        ${hilbert} AS hilbert_key
+                    FROM (
+                        SELECT ${select}
+                        FROM read_ndjson_objects(${quote(geojsonPath)})
+                    )
+                )
+                ORDER BY country NULLS LAST, region NULLS LAST, hilbert_key
             ) TO ${quote(parquetPath)} (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
         `);
     } finally {

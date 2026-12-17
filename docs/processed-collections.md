@@ -40,8 +40,9 @@ geographically annotated. The processed build is uploaded as
 |---|---|---|
 | `hash` | VARCHAR | 16-char hex record hash, assigned by batch-machine's conform step |
 | `number`, `street`, `unit`, `city`, `district`, `postcode`, `id` | VARCHAR | As produced by each source's conform; not case- or suffix-normalized |
-| `country` | VARCHAR | ISO 3166-1 alpha-2, uppercase. From the source path (`us/mn/...` → `US`), else the containing region boundary |
+| `country` | VARCHAR | ISO 3166-1 alpha-2, uppercase. The `country` the source's conform produced if it is a 2-letter code, else the source path (`us/mn/...` → `US`), else the containing region boundary |
 | `region` | VARCHAR | ISO 3166-2 code, uppercase (`US-MN`), from the region boundary containing the point, whatever the source put there (spelling variants, county names and source paths are all replaced). Empty if the point is in no boundary, or the boundary is in a different country than `country` |
+| `source` | VARCHAR | Source file path without `.geojson`, e.g. `us/mn/hennepin-addresses-county`: the source JSON's path, layer and name joined by hyphens. Maps to one job in the data listing |
 | `oa_backfill` | VARCHAR[] | Names of the fields in the table above that were blank and filled by step 4. Null if none |
 | `bbox` | STRUCT(xmin, ymin, xmax, ymax) | Point's bounding box (xmin = xmax, ymin = ymax). Has column stats, so it can prune row groups |
 | `geometry` | GEOMETRY | Point, CRS84 |

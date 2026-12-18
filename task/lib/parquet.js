@@ -10,8 +10,12 @@ const COLUMNS = [
     'country', 'source'
 ];
 
-// Bounds DuckDB's working memory; the conversion streams so this is ample.
-const MEMORY_LIMIT = '2GB';
+// Bounds DuckDB's working memory. The conversion streams, but the sort by
+// country/region/location does not fit in 2GB: a 20M-row input ran out of
+// memory there, and 3GB+ succeeds by spilling to tempDir. Process memory
+// stays near this limit plus ~2GB regardless of row count; temp disk grows at
+// roughly 0.2GB per million rows.
+const MEMORY_LIMIT = '4GB';
 
 function quote(value) {
     return `'${String(value).replace(/'/g, "''")}'`;

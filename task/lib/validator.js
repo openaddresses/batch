@@ -105,7 +105,9 @@ export default class Validator {
             && !/^\d+(к\d+)?(с\d+)?$/.test(feat.properties.number) // Russian style including korpus (cyrillic к) and stroenie (cyrillic с)
         ) errs.number.push('Feat number is not a supported address/unit type');
 
-        if (feat.properties.number.length > 10) errs.number.push('Number should not exceed 10 chars');
+        // Ranges hold two numbers, so allow up to two 6 digit numbers (108440-108480)
+        const max_length = /^\d+-\d+[a-z]?$/.test(feat.properties.number) ? 13 : 10;
+        if (feat.properties.number.length > max_length) errs.number.push(`Number should not exceed ${max_length} chars`);
 
         if (!feat.properties.street) {
             errs.street.push('Feat must have street property');

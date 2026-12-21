@@ -125,6 +125,25 @@ test('Too Large Number', () => {
     }, 'expected stats');
 });
 
+test('Number Range Length', () => {
+    const check = (number) => {
+        const validator = new Validator('addresses');
+        validator.test({
+            type: 'Feature',
+            properties: { number, street: 'Main Street' },
+            geometry: { type: 'Point', coordinates: [13.43232, 43.43245] }
+        });
+        return validator.stats.valid === 1;
+    };
+
+    assert.equal(check('1084-1088'), true, '4 digit range');
+    assert.equal(check('10844-10848'), true, '5 digit range');
+    assert.equal(check('10844-10848a'), true, '5 digit range with suffix');
+    assert.equal(check('108440-108480'), true, '6 digit range');
+    assert.equal(check('1084400-1084800'), false, '7 digit range');
+    assert.equal(check('12345678901'), false, '11 digit number');
+});
+
 test('Missing Street', () => {
     const validator = new Validator('addresses');
 

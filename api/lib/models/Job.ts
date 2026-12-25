@@ -258,10 +258,12 @@ export default class JobModel extends Modeler<GenericTable> {
             source_name: Job.source_name,
             layer: Job.layer,
             name: Job.name,
+            map: Job.map,
+            source: Job.source,
             output: Job.output,
+            loglink: Job.loglink,
             status: Job.status,
             size: Job.size,
-            count: Job.count,
             ...(withCount ? { total: sql<string>`count(*) OVER()` } : {}),
         };
 
@@ -279,6 +281,10 @@ export default class JobModel extends Modeler<GenericTable> {
                             eq(Data.name, Job.name),
                         )),
                     ),
+                    // Never return a job that is currently serving live data
+                    notExists(
+                        this.pool.select({ id: Data.id }).from(Data).where(eq(Data.job, Job.id)),
+                    ),
                 ))
                 .orderBy(asc(Job.id))
                 .limit(limit)
@@ -292,7 +298,7 @@ export default class JobModel extends Modeler<GenericTable> {
             items: pgres.map((job) => {
                 const { total, ...rest } = job as Record<string, unknown>;
                 void total;
-                return rest;
+                return JobModel.serialize(rest as unknown as JobAugmented);
             }),
         };
     }

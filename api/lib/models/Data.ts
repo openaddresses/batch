@@ -292,6 +292,7 @@ export default class DataModel extends Modeler<GenericTable> {
             jobs: pgres.map((job) => {
                 return {
                     ...job,
+                    stats: job.stats ?? {},
                     count: num(job.count),
                     s3: DataModel.s3(job.id),
                 };

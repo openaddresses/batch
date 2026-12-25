@@ -1,7 +1,7 @@
 import Modeler, { type GenericTable } from '@openaddresses/batch-generic';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import Err from '@openaddresses/batch-error';
-import { sql, eq, and, gt, lt, asc, desc, inArray } from 'drizzle-orm';
+import { sql, eq, and, gt, lt, asc, desc, inArray, isNull } from 'drizzle-orm';
 import moment from 'moment';
 import { Run, Job } from '../schema.js';
 import { explode, Status } from '../util.js';
@@ -134,7 +134,8 @@ export default class RunModel extends Modeler<GenericTable> {
                 .from(Run)
                 .leftJoin(Job, eq(Job.run, Run.id))
                 .where(and(
-                    inArray(Job.status, statuses),
+                    // Runs without jobs have no job status, so they are only returned when asked for
+                    query.empty ? isNull(Job.id) : inArray(Job.status, statuses),
                     run !== null ? eq(Run.id, run) : undefined,
                     after ? gt(Run.created, after) : undefined,
                     before ? lt(Run.created, before) : undefined,

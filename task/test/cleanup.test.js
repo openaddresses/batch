@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectJobsToPrune } from '../cleanup.js';
+import { selectJobsToPrune, addChecksums } from '../cleanup.js';
 
 function makeJob(id, daysAgo, { count = 100, size = 5000 } = {}) {
     const created = new Date();
     created.setDate(created.getDate() - daysAgo);
-    return { id, created: created.toISOString(), count, size, output: { output: true } };
+    return {
+        id, created: created.toISOString(), count, status: 'Success',
+        checksum: `${count}:${size}`, output: { output: true }
+    };
 }
 
 test('selectJobsToPrune - keeps active job regardless of age', () => {
@@ -38,8 +41,8 @@ test('selectJobsToPrune - keeps one per month for 3-12 months', () => {
     // test doesn't become flaky when relative offsets straddle a month boundary
     const jobs = [
         makeJob(1, 1),
-        { id: 2, created: '2025-10-05T00:00:00Z', count: 50, size: 5000, output: { output: true } },
-        { id: 3, created: '2025-10-20T00:00:00Z', count: 60, size: 6000, output: { output: true } }
+        { id: 2, created: '2025-10-05T00:00:00Z', count: 50, status: 'Success', output: { output: true } },
+        { id: 3, created: '2025-10-20T00:00:00Z', count: 60, status: 'Success', output: { output: true } }
     ];
 
     const pruned = selectJobsToPrune(jobs, 1);
@@ -66,7 +69,7 @@ test('selectJobsToPrune - keeps one per month even beyond 12 months', () => {
 test('selectJobsToPrune - prunes second job in same old month', () => {
     // Two jobs with explicit dates in the same month, well beyond 3 months ago
     const makeOldJob = (id, dateStr, count) => ({
-        id, created: dateStr, count, size: count * 100, output: { output: true }
+        id, created: dateStr, count, status: 'Success', output: { output: true }
     });
 
     const jobs = [
@@ -81,7 +84,7 @@ test('selectJobsToPrune - prunes second job in same old month', () => {
     assert.equal(pruned[0].id, 3, 'later-listed same-month job is pruned');
 });
 
-test('selectJobsToPrune - detects duplicates by count + size', () => {
+test('selectJobsToPrune - detects duplicates by checksum', () => {
     const jobs = [
         makeJob(1, 1, { count: 100, size: 5000 }),
         makeJob(2, 30, { count: 100, size: 5000 }),  // same count+size as job 1
@@ -108,7 +111,7 @@ test('selectJobsToPrune - does not mark active job as duplicate', () => {
     assert.ok(!prunedIds.includes(2), 'active job not pruned even if duplicate');
 });
 
-test('selectJobsToPrune - different size is not a duplicate', () => {
+test('selectJobsToPrune - different checksum is not a duplicate', () => {
     const jobs = [
         makeJob(1, 1, { count: 100, size: 5000 }),
         makeJob(2, 30, { count: 100, size: 6000 })  // same count, different size
@@ -116,20 +119,46 @@ test('selectJobsToPrune - different size is not a duplicate', () => {
 
     const pruned = selectJobsToPrune(jobs, 1);
 
-    assert.equal(pruned.length, 0, 'not a duplicate when sizes differ');
+    assert.equal(pruned.length, 0, 'not a duplicate when checksums differ');
 });
 
-test('selectJobsToPrune - zero size is not treated as duplicate', () => {
-    const jobs = [
-        makeJob(1, 1, { count: 100, size: 0 }),
-        makeJob(2, 30, { count: 100, size: 0 })  // both size=0, but that means size wasn't tracked
-    ];
+test('selectJobsToPrune - missing checksum is not treated as duplicate', () => {
+    const jobs = [makeJob(1, 1), makeJob(2, 30)];
+    for (const job of jobs) delete job.checksum;
 
-    const pruned = selectJobsToPrune(jobs, 1);
-    const prunedIds = pruned.map((j) => j.id);
+    assert.equal(selectJobsToPrune(jobs, 1).length, 0);
+});
 
-    assert.ok(!prunedIds.includes(2) || pruned.find((j) => j.id === 2)?._reason !== 'duplicate',
-        'size=0 jobs are not marked as duplicates');
+test('selectJobsToPrune - failed job does not break a run of duplicates', () => {
+    const jobs = [makeJob(1, 1), { ...makeJob(2, 8), status: 'Fail' }, makeJob(3, 15)];
+
+    assert.deepEqual(selectJobsToPrune(jobs, 1).map((j) => j.id), [3]);
+});
+
+test('selectJobsToPrune - keeps duplicate with an output the newer job lacks', () => {
+    const jobs = [makeJob(1, 1), { ...makeJob(2, 30), output: { output: true, pmtiles: true } }];
+
+    assert.equal(selectJobsToPrune(jobs, 1).length, 0);
+});
+
+test('addChecksums - only looks up jobs sharing a count with a neighbor', async () => {
+    const jobs = [makeJob(1, 1), makeJob(2, 8), makeJob(3, 15, { count: 5 }), makeJob(4, 22, { count: 6 })];
+    for (const job of jobs) delete job.checksum;
+
+    const keys = [];
+    await addChecksums({
+        send: async (command) => {
+            keys.push(command.input.Key);
+            if (command.input.Key.includes('/job/2/')) {
+                throw Object.assign(new Error('missing'), { $metadata: { httpStatusCode: 404 } });
+            }
+            return { ETag: '"abc"', ContentLength: 10 };
+        }
+    }, jobs);
+
+    assert.equal(keys.length, 2);
+    assert.equal(jobs[0].checksum, '"abc":10');
+    assert.equal(jobs[1].checksum, undefined);
 });
 
 test('selectJobsToPrune - empty job list', () => {

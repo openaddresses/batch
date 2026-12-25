@@ -423,6 +423,7 @@ export const ListRunsQuery = Type.Object({
     before: Type.Optional(Type.String({ description: 'Only show runs before the given date' })),
     after: Type.Optional(Type.String({ description: 'Only show runs after the given date' })),
     live: Type.Optional(Type.Boolean({ description: 'Filter runs by live status' })),
+    empty: Type.Optional(Type.Boolean({ description: 'Only return runs that have no jobs' })),
 }, {
     additionalProperties: false,
 });

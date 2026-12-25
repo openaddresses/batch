@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectJobsToPrune, addChecksums } from '../cleanup.js';
+import { selectJobsToPrune, addChecksums, isDryRun } from '../cleanup.js';
 
 function makeJob(id, daysAgo, { count = 100, size = 5000 } = {}) {
     const created = new Date();
@@ -195,4 +195,10 @@ test('selectJobsToPrune - mixed retention and duplicates', () => {
     assert.ok(prunedIds.includes(2), 'recent duplicate pruned');
     assert.ok(prunedIds.includes(4), 'old duplicate pruned');
     assert.ok(keptIds.includes(7), 'yearly representative kept');
+});
+
+test('isDryRun - only deletes when asked to', () => {
+    assert.equal(isDryRun({}), true);
+    assert.equal(isDryRun({ delete: true }), false);
+    assert.equal(isDryRun({ delete: true, 'dry-run': true }), true);
 });

@@ -6,7 +6,8 @@ import { parseArgs } from 'node:util';
 const { values: args } = parseArgs({
     options: {
         interactive: { type: 'boolean', short: 'i' },
-        'dry-run': { type: 'boolean' }
+        'dry-run': { type: 'boolean' },
+        delete: { type: 'boolean' }
     },
     strict: false
 });
@@ -29,8 +30,8 @@ async function cli() {
     if (!process.env.SharedSecret) throw new Error('No SharedSecret env var defined');
     if (!process.env.OA_API) throw new Error('No OA_API env var defined');
 
-    const dryRun = args['dry-run'];
-    if (dryRun) console.error('ok - DRY RUN MODE');
+    const dryRun = isDryRun(args);
+    if (dryRun) console.error('ok - DRY RUN MODE: nothing will be deleted, pass --delete to delete');
 
     const OA = (await import('@openaddresses/lib')).default;
     const oa = new OA({
@@ -93,6 +94,11 @@ async function cli() {
 
     // Let AWS Batch mark the job as failed instead of silently succeeding
     if (stats.errors) process.exitCode = 1;
+}
+
+// Deletions can't be undone, so they have to be asked for explicitly
+export function isDryRun(args) {
+    return !args.delete || !!args['dry-run'];
 }
 
 // ---- Retention-based pruning of live successful jobs ----

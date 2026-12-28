@@ -28,14 +28,6 @@ export default {
                             Effect: 'Allow' ,
                             Action: ['batch:DescribeJobs'],
                             Resource: ['*']
-                        },{
-                            Effect: 'Allow' ,
-                            Action: ['ecs:DescribeContainerInstances'],
-                            Resource: ['*']
-                        },{
-                            Effect: 'Allow' ,
-                            Action: ['autoscaling:SetInstanceProtection', 'autoscaling:DescribeAutoScalingInstances'],
-                            Resource: ['*']
                         }]
                     }
                 }],
@@ -51,7 +43,6 @@ export default {
                 Parameters: { },
                 ContainerProperties: {
                     Environment: [
-                        { Name: 'T3_CLUSTER_ASG', Value: cf.importValue('t3-cluster-asg') },
                         { Name: 'PROTOMAPS_KEY', Value: cf.ref('ProtomapsKey') },
                         { Name: 'R2_ACCESS_KEY_ID', Value: cf.ref('R2AccessKeyID') },
                         { Name: 'R2_SECRET_ACCESS_KEY', Value: cf.ref('R2SecretAccessKey') },

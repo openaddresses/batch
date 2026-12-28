@@ -49,7 +49,6 @@ async function cli() {
 
     try {
         await meta.load();
-        await meta.protection(true);
 
         console.error('ok - fetching repo');
         await fetch_repo(tmp);
@@ -88,11 +87,8 @@ async function cli() {
         // Lines starting with "summary - " are included in the Slack
         // notification for this job (see BatchNotifyFunction).
         console.error(`summary - enqueued ${total} jobs in ${runs.length} runs (${runs[0]}-${runs[runs.length - 1]}) from openaddresses@${sha.substring(0, 7)}`);
-
-        await meta.protection(false);
     } catch (err) {
         console.error(err);
-        await meta.protection(false);
         throw err;
     }
 }

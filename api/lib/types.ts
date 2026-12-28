@@ -258,7 +258,7 @@ export const PatchJobBody = Type.Object({
 });
 
 export const ScheduleBody = Type.Object({
-    type: StringEnum(['cleanup', 'close', 'collect', 'fabric', 'level', 'scale', 'sources']),
+    type: StringEnum(['cleanup', 'close', 'collect', 'fabric', 'level', 'sources']),
 }, {
     additionalProperties: false,
 });

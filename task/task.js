@@ -66,7 +66,6 @@ async function flow(job) {
 
     try {
         await meta.load();
-        await meta.protection(true);
 
         const update = {
             status: 'Running',
@@ -129,8 +128,6 @@ async function flow(job) {
         } catch (err) {
             console.error(err);
         }
-
-        await meta.protection(false);
     } catch (err) {
         console.error(err);
 
@@ -139,7 +136,6 @@ async function flow(job) {
         } catch (err) {
             console.error(err);
         } finally {
-            await meta.protection(false);
             // eslint-disable-next-line n/no-process-exit
             process.exit(1);
         }

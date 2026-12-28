@@ -255,7 +255,6 @@ export default cf.merge(
         instance: cf.ref('DBInstanceVPC')
     }),
     // Every Friday
-    schedule('scale',   'cron(0/5 * * * ? *)', 'Scale T3 Batch Cluster'),
     schedule('sources', 'cron(0 12 ? * fri *)', 'Full Source Rebuild'),
     schedule('collect', 'cron(0 12 ? * sun *)', 'Collection Rebuild'),
     schedule('fabric',  'cron(0 18 ? * sun *)', 'Rebuild Border & Fabric Tiles'),

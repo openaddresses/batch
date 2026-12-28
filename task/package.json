@@ -13,9 +13,7 @@
         "lint": "eslint *.js lib/ test/"
     },
     "dependencies": {
-        "@aws-sdk/client-auto-scaling": "^3.1189.0",
         "@aws-sdk/client-batch": "^3.1189.0",
-        "@aws-sdk/client-ecs": "^3.1189.0",
         "@aws-sdk/client-s3": "^3.1189.0",
         "@aws-sdk/client-secrets-manager": "^3.1189.0",
         "@aws-sdk/lib-storage": "^3.1189.0",

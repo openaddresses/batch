@@ -19,16 +19,14 @@ deploy update prod
 
 ### Additional Stacks
 
-The main `deploy update prod` command only deploys `cloudformation/batch.template.js`. There are two
-additional CloudFormation stacks that must be deployed separately when their templates change:
+The main `deploy update prod` command only deploys `cloudformation/batch.template.js`. There is one
+additional CloudFormation stack that must be deployed separately when its template changes:
 
 | Stack | Template | Command |
 | ----- | -------- | ------- |
-| `batch-cluster-prod` | `cloudformation/cluster.template.js` | `deploy update --template cloudformation/cluster.template.js prod` |
 | `batch-task-prod` | `cloudformation/task.template.js` | `deploy update --template cloudformation/task.template.js prod` |
 
-The **cluster** stack manages the T3 auto-scaling group and its launch configuration (instance type, EBS
-volume size, security groups). The **task** stack manages the Batch compute environments, job definitions,
+The **task** stack manages the Batch compute environments, job definitions,
 and job queues.
 
 ### Parameters

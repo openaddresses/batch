@@ -398,11 +398,6 @@ async function cli() {
             }
         }
     } catch (err) {
-        try {
-            await meta.protection(false);
-        } catch (protectionErr) {
-            console.error('ok - failed to clear instance protection:', protectionErr.message);
-        }
         console.error(err);
         throw err;
     }

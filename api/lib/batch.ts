@@ -1,11 +1,7 @@
 import { fetch } from 'undici';
 import Batch from '@aws-sdk/client-batch';
-import ASG from '@aws-sdk/client-auto-scaling';
-import ECS from '@aws-sdk/client-ecs';
 
 const batch = new Batch.BatchClient({ region: process.env.AWS_DEFAULT_REGION });
-const asg = new ASG.AutoScalingClient({ region: process.env.AWS_DEFAULT_REGION });
-const ecs = new ECS.ECSClient({ region: process.env.AWS_DEFAULT_REGION });
 
 const jobDefinition = process.env.JOB_DEFINITION;
 const t3_queue = process.env.T3_QUEUE as string;
@@ -52,170 +48,6 @@ async function submit(params: Batch.SubmitJobCommandInput): Promise<Batch.Submit
     const res = await batch.send(new Batch.SubmitJobCommand(params));
     console.log(`Job ${res.jobName} launched with id ${res.jobId}`);
     return res;
-}
-
-async function afterSubmit(): Promise<void> {
-    try {
-        // Scaling should never block the Queue
-        await scale_out();
-    } catch (err) {
-        console.error(err);
-        console.error('not ok - Failed to scale out ASG');
-    }
-}
-
-/**
- * Scale Batch T3 ASG Cluster up to MaxSize as needed
- */
-export async function scale_out(): Promise<void> {
-    const desc = (await asg.send(new ASG.DescribeAutoScalingGroupsCommand({
-        AutoScalingGroupNames: [process.env.T3_CLUSTER_ASG as string],
-    }))).AutoScalingGroups?.[0];
-
-    if (desc && (desc.DesiredCapacity ?? 0) < (desc.MaxSize ?? 0)) {
-        await scale((desc.DesiredCapacity ?? 0) + 1);
-    }
-}
-
-export async function scale(desired: number): Promise<void> {
-    console.log(`ok - scaling to ${desired} instances`);
-
-    await asg.send(new ASG.SetDesiredCapacityCommand({
-        AutoScalingGroupName: process.env.T3_CLUSTER_ASG,
-        DesiredCapacity: desired,
-    }));
-}
-
-/**
- * EC2 instance IDs that are actually backing a RUNNING/STARTING job attempt
- * on the given queues, resolved via Batch's ECS container instance for each
- * job attempt. Instances not in this set have nothing running on them,
- * regardless of what else is queued elsewhere.
- */
-async function instancesRunningJobs(queues: string[]): Promise<Set<string>> {
-    const jobIds: string[] = [];
-    for (const queue of queues) {
-        for (const status of ['STARTING', 'RUNNING'] as const) {
-            const res = await batch.send(new Batch.ListJobsCommand({
-                jobQueue: queue,
-                jobStatus: status,
-            }));
-            jobIds.push(...(res.jobSummaryList ?? []).map(j => j.jobId).filter((id): id is string => !!id));
-        }
-    }
-
-    const containerInstanceArns = new Set<string>();
-    for (let i = 0; i < jobIds.length; i += 100) {
-        const res = await batch.send(new Batch.DescribeJobsCommand({
-            jobs: jobIds.slice(i, i + 100),
-        }));
-
-        for (const job of res.jobs ?? []) {
-            if (job.container?.containerInstanceArn) {
-                containerInstanceArns.add(job.container.containerInstanceArn);
-            }
-        }
-    }
-
-    // A container instance ARN is arn:aws:ecs:region:account:container-instance/cluster-name/id
-    const arnsByCluster = new Map<string, string[]>();
-    for (const arn of containerInstanceArns) {
-        const cluster = arn.split('/')[1];
-        if (!arnsByCluster.has(cluster)) arnsByCluster.set(cluster, []);
-        arnsByCluster.get(cluster)!.push(arn);
-    }
-
-    const instanceIds = new Set<string>();
-    for (const [cluster, arns] of arnsByCluster) {
-        const res = await ecs.send(new ECS.DescribeContainerInstancesCommand({
-            cluster,
-            containerInstances: arns,
-        }));
-
-        for (const ci of res.containerInstances ?? []) {
-            if (ci.ec2InstanceId) instanceIds.add(ci.ec2InstanceId);
-        }
-    }
-
-    return instanceIds;
-}
-
-/**
- * Clear scale-in protection from ASG instances that are protected
- * but not actually backing any RUNNING/STARTING Batch job. This handles
- * cases where a task process crashed (OOM, SIGKILL) without calling
- * protection(false) - checked per-instance so one straggler job elsewhere
- * in the queue can't keep every other crashed instance protected.
- */
-async function clear_stale_protection(): Promise<void> {
-    const desc = (await asg.send(new ASG.DescribeAutoScalingGroupsCommand({
-        AutoScalingGroupNames: [process.env.T3_CLUSTER_ASG as string],
-    }))).AutoScalingGroups?.[0];
-
-    const protectedIds = (desc?.Instances ?? [])
-        .filter(i => i.ProtectedFromScaleIn)
-        .map(i => i.InstanceId)
-        .filter((id): id is string => !!id);
-
-    if (protectedIds.length === 0) return;
-
-    const busyIds = await instancesRunningJobs([t3_queue, t3_priority_queue]);
-    const staleIds = protectedIds.filter(id => !busyIds.has(id));
-
-    if (staleIds.length > 0) {
-        console.error(`ok - clearing stale scale-in protection from ${staleIds.length} instances: ${staleIds.join(', ')}`);
-        await asg.send(new ASG.SetInstanceProtectionCommand({
-            AutoScalingGroupName: process.env.T3_CLUSTER_ASG,
-            InstanceIds: staleIds,
-            ProtectedFromScaleIn: false,
-        }));
-    }
-}
-
-/**
- * Scale Batch T3 ASG Cluster down based on job queue size
- */
-export async function scale_in(): Promise<void> {
-    // Clear stale protection before scaling so the ASG can actually terminate idle instances
-    try {
-        await clear_stale_protection();
-    } catch (err) {
-        console.error('not ok - Failed to clear stale protection:', err);
-    }
-
-    let queued = 0;
-
-    // Number of EC2 instances in ASG (1 instance = 1 task currently)
-    const instances = (await asg.send(new ASG.DescribeAutoScalingGroupsCommand({
-        AutoScalingGroupNames: [process.env.T3_CLUSTER_ASG as string],
-    }))).AutoScalingGroups?.[0].DesiredCapacity ?? 0;
-
-    for (const queue of [t3_queue, t3_priority_queue]) {
-        for (const status of ['SUBMITTED', 'PENDING', 'RUNNABLE', 'STARTING', 'RUNNING'] as const) {
-            const res = await batch.send(new Batch.ListJobsCommand({
-                jobQueue: queue,
-                jobStatus: status,
-            }));
-            console.error(`ok - ${queue}:${status}:${(res.jobSummaryList ?? []).length} jobs`);
-            queued += (res.jobSummaryList ?? []).length;
-        }
-    }
-
-    if (queued >= instances) {
-        console.error(`ok - queued >= instances (${queued} >= ${instances}), not scaling in`);
-        return;
-    }
-
-    // Scale down excess instances, but never below the number of queued jobs
-    const diff = instances - queued;
-    let desired;
-    if (diff <= 5) {
-        desired = queued;
-    } else {
-        desired = instances - Math.floor(diff / 2);
-    }
-
-    await scale(desired);
 }
 
 /**
@@ -373,7 +205,7 @@ export async function trigger(event: BatchEvent): Promise<void> {
             });
         }
 
-        return await afterSubmit();
+        return;
     } else if (event.type === 'cleanup') {
         params = {
             jobDefinition: jobDefinition,
@@ -399,6 +231,4 @@ export async function trigger(event: BatchEvent): Promise<void> {
     }
 
     await submit(params);
-
-    return await afterSubmit();
 }

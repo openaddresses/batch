@@ -158,20 +158,6 @@ export default {
                                 'secretsmanager:List*'
                             ],
                             'Resource': '*'
-                        },{
-                            Effect: 'Allow',
-                            Action: [
-                                'autoscaling:DescribeAutoScalingGroups',
-                                'autoscaling:SetDesiredCapacity',
-                                'autoscaling:SetInstanceProtection'
-                            ],
-                            'Resource': '*'
-                        },{
-                            Effect: 'Allow',
-                            Action: [
-                                'ecs:DescribeContainerInstances'
-                            ],
-                            'Resource': '*'
                         }]
                     }
                 }]
@@ -237,7 +223,6 @@ export default {
                         { Name: 'JOB_DEFINITION', Value: cf.ref('BatchJobDefinition') },
                         { Name: 'T3_QUEUE', Value:  cf.importValue('t3-queue') },
                         { Name: 'T3_PRIORITY_QUEUE', Value:  cf.importValue('t3-priority-queue') },
-                        { Name: 'T3_CLUSTER_ASG', Value: cf.importValue('t3-cluster-asg') },
                         { Name: 'MEGA_QUEUE', Value: cf.importValue('mega-queue') },
                         { Name: 'LARGE_QUEUE', Value: cf.importValue('large-queue') },
                         { Name: 'ECS_LOG_LEVEL', Value: 'debug' },

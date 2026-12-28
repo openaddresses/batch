@@ -1,6 +1,5 @@
 import Err from '@openaddresses/batch-error';
 import {
-    scale_in,
     trigger,
 } from './batch.js';
 import Level from './level.js';
@@ -21,16 +20,6 @@ export default class Schedule {
             await Schedule.close(config.pool);
         } else if (event.type === 'level') {
             await Schedule.level(config.pool);
-        } else if (event.type === 'scale') {
-            await Schedule.scale();
-        }
-    }
-
-    static async scale() {
-        try {
-            return await scale_in();
-        } catch (err) {
-            throw new Err(500, err instanceof Error ? err : new Error(String(err)), 'Failed to scale ASG down');
         }
     }
 

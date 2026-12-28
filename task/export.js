@@ -69,7 +69,6 @@ async function cli() {
 
     try {
         await meta.load();
-        await meta.protection(true);
 
         const exp = await oa.cmd('export', 'get', {
             ':exportid': parseInt(process.env.OA_EXPORT_ID)
@@ -137,7 +136,6 @@ async function cli() {
         });
 
         console.error('ok - done');
-        await meta.protection(false);
     } catch (err) {
         console.error(err);
 
@@ -147,7 +145,6 @@ async function cli() {
                 status: 'Fail'
             });
         } finally {
-            await meta.protection(false);
             // eslint-disable-next-line n/no-process-exit
             process.exit(1);
         }

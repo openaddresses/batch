@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { Writable } from 'node:stream';
-import { assignSourceFeatures, writeFeatures, createProgressLogger, SHARD_FEATURE_BUDGET, SHARD_FEATURE_LIMIT } from '../collect.js';
+import { assignSourceFeatures, writeFeatures, createProgressLogger, zip_datas, SHARD_FEATURE_BUDGET, SHARD_FEATURE_LIMIT } from '../collect.js';
 import { countCoordinate, buildTiles, DEFAULT_CELL_DEG } from '../lib/tiling.js';
 
 function tmpSource(lines) {
@@ -198,4 +199,25 @@ test('writeFeatures rejects if the stream errors while it is waiting to drain', 
     } catch (err) {
         assert.equal(err.message, 'disk full', 'the stream error is surfaced, not hung on forever');
     }
+});
+
+test('zip_datas resolves only once the whole zip is on disk', async () => {
+    const tmp = fs.mkdtempSync(path.resolve(os.tmpdir(), 'oa-collect-test-'));
+    fs.mkdirSync(path.resolve(tmp, 'sources'));
+
+    // Incompressible data keeps the output stream busy after the archive is done
+    const datas = [];
+    for (let i = 0; i < 20; i++) {
+        const name = `source-${i}.geojson`;
+        fs.writeFileSync(path.resolve(tmp, 'sources', name), crypto.randomBytes(1024 * 1024));
+        fs.writeFileSync(path.resolve(tmp, 'sources', `${name}.meta`), '{}');
+        datas.push(name);
+    }
+
+    const zip = fs.readFileSync(await zip_datas(tmp, datas, 'test'));
+
+    // A complete zip ends with the 22 byte end of central directory record
+    assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50);
+
+    fs.rmSync(tmp, { recursive: true, force: true });
 });

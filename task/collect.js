@@ -692,7 +692,7 @@ async function upload_zip_processed(file, name) {
     console.error(`ok - uploaded: r2://${process.env.R2Bucket}/v2.openaddresses.io/${process.env.StackName}/collection-${name}-processed.zip`);
 }
 
-function zip_datas(tmp, datas, name) {
+export function zip_datas(tmp, datas, name) {
     return new Promise((resolve, reject) => {
         const output = fs.createWriteStream(path.resolve(tmp, `${name}.zip`))
             .on('error', (err) => {
@@ -724,11 +724,6 @@ function zip_datas(tmp, datas, name) {
                 name: data + '.meta'
             });
         }
-
-        archive.on('finish', () => {
-            resolve(path.resolve(tmp, `${name}.zip`));
-        });
-
 
         archive.finalize();
     });

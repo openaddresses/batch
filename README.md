@@ -49,7 +49,7 @@ The bucket in which assets should be saved to. See the `S3 Assets` section of th
 
 #### Branch
 
-The branch with which weekly sources should be built from. When deployed into production this is generally `master`. When
+The branch with which monthly sources should be built from. When deployed into production this is generally `master`. When
 testing new features this can be any `openaddresses/openaddresses` branch.
 
 #### DatabaseType
